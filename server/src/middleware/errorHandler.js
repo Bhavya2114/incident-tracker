@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { AppError } from '../utils/AppError.js';
 
 export function notFound(req, res) {
   res.status(404).json({ error: { message: `Route not found: ${req.method} ${req.path}` } });
@@ -29,7 +30,9 @@ export function errorHandler(err, req, res, next) {
 
   // AppError uses statusCode. Express errors, such as "body too large", set it too.
   const statusCode = err.statusCode ?? 500;
-  if (statusCode >= 500) {
+
+  // Hide the details of unexpected errors from the client, but log them here.
+  if (statusCode >= 500 && !(err instanceof AppError)) {
     console.error(err);
     return res.status(statusCode).json({ error: { message: 'Something went wrong on the server' } });
   }

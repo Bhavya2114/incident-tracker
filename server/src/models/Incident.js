@@ -32,6 +32,8 @@ const incidentSchema = new mongoose.Schema(
     },
     status: { type: String, enum: STATUSES, default: 'open' },
     source: { type: String, enum: SOURCES, default: 'manual' },
+    // Set only by health checks, to recognise a problem that already has an incident.
+    problem: { type: String },
     assignee: {
       type: String,
       trim: true,

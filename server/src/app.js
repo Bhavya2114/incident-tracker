@@ -4,6 +4,7 @@ import { env } from './config/env.js';
 import { getDashboard } from './controllers/dashboardController.js';
 import { getHealth } from './controllers/healthController.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
+import demoServiceRoutes from './routes/demoServiceRoutes.js';
 import incidentRoutes from './routes/incidentRoutes.js';
 
 // Kept separate from server.js so tests can use the app without opening a port.
@@ -15,6 +16,7 @@ app.use(express.json());
 app.get('/api/health', getHealth);
 app.get('/api/dashboard', getDashboard);
 app.use('/api/incidents', incidentRoutes);
+app.use('/api/demo-service', demoServiceRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, test } from 'node:test';
+import express from 'express';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import mongoose from 'mongoose';
+import request from 'supertest';
+import app from '../src/app.js';
+import { env } from '../src/config/env.js';
+import { Incident } from '../src/models/Incident.js';
+import { IncidentEvent } from '../src/models/IncidentEvent.js';
+import { runHealthCheck } from '../src/services/healthCheckService.js';
+
+let mongo;
+let fakeService;
+let problem;
+let fixWorks;
+let fixCalls;
+
+// A stand-in for the demo service, so each test controls its health.
+function startFakeService() {
+  const fake = express();
+  fake.get('/health', (req, res) => {
+    res.status(problem ? 503 : 200).json({ healthy: !problem, problem });
+  });
+  fake.post('/clear-cache', (req, res) => {
+    fixCalls += 1;
+    if (fixWorks) problem = null;
+    res.status(204).end();
+  });
+  return new Promise((resolve) => {
+    const server = fake.listen(0, () => resolve(server));
+  });
+}
+
+before(async () => {
+  mongo = await MongoMemoryServer.create();
+  await mongoose.connect(mongo.getUri());
+  fakeService = await startFakeService();
+});
+
+after(async () => {
+  fakeService?.close();
+  await mongoose.disconnect();
+  await mongo?.stop();
+});
+
+beforeEach(async () => {
+  env.demoServiceUrl = `http://localhost:${fakeService.address().port}`;
+  problem = null;
+  fixWorks = true;
+  fixCalls = 0;
+  await Promise.all([Incident.deleteMany(), IncidentEvent.deleteMany()]);
+  await runHealthCheck();
+});
+
+test('a healthy service creates no incident', async () => {
+  assert.equal(await Incident.countDocuments(), 0);
+  const { body } = await request(app).get('/api/demo-service').expect(200);
+  assert.equal(body.lastCheck.problem, null);
+  assert.ok(body.lastCheck.checkedAt);
+});
+
+test('fixes a small problem and resolves its incident', async () => {
+  problem = 'cache_full';
+  await runHealthCheck();
+
+  const incidents = await Incident.find();
+  assert.equal(incidents.length, 1);
+  assert.equal(incidents[0].source, 'auto');
+  assert.equal(incidents[0].severity, 'small');
+  assert.equal(incidents[0].status, 'resolved');
+  assert.equal(fixCalls, 1);
+  assert.equal(await IncidentEvent.countDocuments({ message: /^Fixed automatically/ }), 1);
+});
+
+test('makes the incident critical after 2 failed fixes, then leaves it alone', async () => {
+  problem = 'cache_full';
+  fixWorks = false;
+  await runHealthCheck();
+  await runHealthCheck();
+
+  const incidents = await Incident.find();
+  assert.equal(incidents.length, 1);
+  assert.equal(incidents[0].severity, 'critical');
+  assert.equal(incidents[0].status, 'investigating');
+  assert.equal(fixCalls, 2);
+});
+
+test('never tries to fix a critical problem', async () => {
+  problem = 'database_down';
+  await runHealthCheck();
+
+  const [incident] = await Incident.find();
+  assert.equal(incident.severity, 'critical');
+  assert.equal(incident.status, 'open');
+  assert.equal(fixCalls, 0);
+});
+
+test('checks that run at the same time create only one incident', async () => {
+  problem = 'database_down';
+  await Promise.all([runHealthCheck(), runHealthCheck(), runHealthCheck()]);
+  assert.equal(await Incident.countDocuments(), 1);
+});
+
+test('reports an unreachable service only after 3 missed checks', async () => {
+  env.demoServiceUrl = 'http://localhost:1';
+  await runHealthCheck();
+  await runHealthCheck();
+  assert.equal(await Incident.countDocuments(), 0);
+
+  await runHealthCheck();
+  const [incident] = await Incident.find();
+  assert.equal(incident.title, 'Demo service is not responding');
+});
+
+test('rejects unknown problems and explains when the service is down', async () => {
+  await request(app).post('/api/demo-service/break').send({ problem: 'rm -rf' }).expect(400);
+
+  env.demoServiceUrl = 'http://localhost:1';
+  const { body } = await request(app)
+    .post('/api/demo-service/break')
+    .send({ problem: 'cache_full' })
+    .expect(503);
+  assert.match(body.error.message, /not responding/);
+});

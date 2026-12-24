@@ -2,7 +2,7 @@
 
 A MERN stack app for recording problems in a service (such as a website going down) and following them until they are fixed.
 
-> Work in progress. Severity and status filters on the list page, and automatic fixes, are coming next.
+> Work in progress. Severity and status filters on the list page are coming next.
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
@@ -12,10 +12,31 @@ A MERN stack app for recording problems in a service (such as a website going do
 - Move each incident from open to investigating to resolved
 - See every change and note in a timeline
 - See open work, average time to fix and overdue critical incidents on a dashboard
+- Check a demo service every 30 seconds, report its problems and fix small ones automatically
 
 | Incident list | Incident details |
 | --- | --- |
 | ![Incident list](docs/screenshots/incidents.png) | ![Incident details](docs/screenshots/incident-details.png) |
+
+![Service health](docs/screenshots/service-health.png)
+
+## How automatic fixes work
+
+The `demo-service` folder holds a small service that can be broken on purpose. It only pretends to have a cache and a database, so this project does not repair real servers.
+
+1. The backend checks the demo service every 30 seconds.
+2. If it finds a problem, it creates an incident. The same problem never gets a second incident while the first is unresolved.
+3. For a small problem, it runs the fix and checks the service again. If the service is healthy, the incident is resolved.
+4. After 2 failed fixes, the incident becomes critical and is left for a person.
+
+| Problem | Severity | What happens |
+| --- | --- | --- |
+| Cache is full | Small | Fixed automatically |
+| Cache is full and jammed | Small, then critical | The fix fails twice, then a person must help |
+| Database is down | Critical | Never fixed automatically |
+| No answer to 3 checks in a row | Critical | Never fixed automatically |
+
+Fixes come from a fixed list in `server/src/constants/healthCheck.js`. Users cannot send commands for the server to run.
 
 ## Technologies
 
@@ -42,9 +63,21 @@ You need Node.js and a MongoDB database (local or [MongoDB Atlas](https://www.mo
 
 Run the backend tests with `npm test`. They use a temporary database, so your own data is not touched. The first run may download MongoDB.
 
+## Run the demo service
+
+Use a second terminal:
+
+```
+cd demo-service
+npm install
+npm run dev
+```
+
+If it is not running, the backend reports it as not responding after 3 missed checks.
+
 ## Run the frontend
 
-Keep the backend running, and use a second terminal:
+Use a third terminal:
 
 ```
 cd client
@@ -91,6 +124,10 @@ A request passes through these folders in `server/src`, in this order:
 | PATCH | `/api/incidents/:id/status` | Change the status |
 | POST | `/api/incidents/:id/notes` | Add a note to the timeline. Body: `message`, 1 to 500 characters |
 | DELETE | `/api/incidents/:id` | Delete an incident and its timeline |
+| GET | `/api/demo-service` | Get the last health check and the latest automatic incidents |
+| POST | `/api/demo-service/check` | Run a health check now |
+| POST | `/api/demo-service/break` | Break the demo service. Body: `problem` (`cache_full`, `cache_stuck` or `database_down`) |
+| POST | `/api/demo-service/repair` | Repair the demo service |
 
 **Status rule:** an incident moves from `open` to `investigating` to `resolved`. Any other change returns 409.
 
@@ -106,3 +143,4 @@ A request passes through these folders in `server/src`, in this order:
 
 - There is no login, so anyone who can reach the API can change incidents.
 - An incident and its timeline event are saved one after the other, not in a single transaction. If the database fails between the two, the timeline can miss an entry.
+- Health checks assume that only one copy of the backend is running. Two copies could report the same problem twice.

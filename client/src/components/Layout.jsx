@@ -15,6 +15,7 @@ export default function Layout() {
             <NavLink to="/incidents" end>
               Incidents
             </NavLink>
+            <NavLink to="/service-health">Service health</NavLink>
           </nav>
           <Link to="/incidents/new" className="button button-primary">
             Report incident

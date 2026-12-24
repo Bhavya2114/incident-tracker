@@ -1,6 +1,7 @@
 import app from './app.js';
 import { connectDatabase } from './config/db.js';
 import { env } from './config/env.js';
+import { startHealthChecks } from './services/healthCheckService.js';
 
 try {
   await connectDatabase(env.mongoUri);
@@ -16,4 +17,5 @@ app.listen(env.port, (error) => {
     process.exit(1);
   }
   console.log(`Server running on http://localhost:${env.port}`);
+  startHealthChecks();
 });

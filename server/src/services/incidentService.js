@@ -3,7 +3,7 @@ import { Incident } from '../models/Incident.js';
 import { IncidentEvent } from '../models/IncidentEvent.js';
 import { AppError } from '../utils/AppError.js';
 
-function addEvent(incidentId, type, message) {
+export function addEvent(incidentId, type, message) {
   return IncidentEvent.create({ incidentId, type, message });
 }
 

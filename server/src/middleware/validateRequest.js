@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { BREAK_OPTIONS } from '../constants/healthCheck.js';
 import { SEVERITIES, STATUSES } from '../constants/incident.js';
 import { AppError } from '../utils/AppError.js';
 
@@ -30,6 +31,11 @@ export function allowFields(...allowedFields) {
 
 export function validateStatus(req, res, next) {
   assertOneOf('Status', req.body.status, STATUSES);
+  next();
+}
+
+export function validateProblem(req, res, next) {
+  assertOneOf('Problem', req.body.problem, BREAK_OPTIONS);
   next();
 }
 
