@@ -275,6 +275,10 @@ tbody tr:last-child td {
   flex: 1 1 240px;
 }
 
+.toolbar select {
+  flex: 0 1 170px;
+}
+
 .pagination {
   display: flex;
   flex-wrap: wrap;

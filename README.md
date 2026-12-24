@@ -2,13 +2,12 @@
 
 A MERN stack app for recording problems in a service (such as a website going down) and following them until they are fixed.
 
-> Work in progress. Severity and status filters on the list page are coming next.
-
 ![Dashboard](docs/screenshots/dashboard.png)
 
 ## Features
 
-- Report, edit, delete and search incidents
+- Report, edit and delete incidents
+- Search incidents and filter them by severity and status
 - Move each incident from open to investigating to resolved
 - See every change and note in a timeline
 - See open work, average time to fix and overdue critical incidents on a dashboard
@@ -138,6 +137,20 @@ A request passes through these folders in `server/src`, in this order:
 ```json
 { "error": { "message": "Validation failed", "fields": { "title": "Title is required" } } }
 ```
+
+## AI development experience
+
+This project was built with AI help, mainly from **Claude** (Claude Code).
+
+I first tried the Code0 VS Code extension. It planned the notes API ([plan](docs/code0/task1-notes-api-plan.md), [prompt](docs/code0/task1-notes-api-prompt.png)), but I could not get it to work properly for building the code, so I switched to Claude.
+
+| Task | How AI helped | How it was tested |
+| --- | --- | --- |
+| Incident API | Claude wrote the models, routes, validation and status rules | Automated API tests. Status rules were also checked on a running server, including 8 requests at the same time |
+| Notes API | Code0 wrote the plan and Claude wrote the code from it | Automated tests for note length, wrong input and missing incidents |
+| React frontend | Claude built the pages, form and dashboard | The full flow in a browser. This showed that the critical label was hard to see on overdue rows, which was then fixed |
+| Automatic fixes | Claude built the demo service, health checks and fix rules | Automated tests, and breaking the service in each of the 3 ways in a browser |
+| Filters | Claude added the severity and status filters | In a browser, together with search, page changes and the back button |
 
 ## Known limitations
 

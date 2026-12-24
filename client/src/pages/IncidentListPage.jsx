@@ -2,9 +2,15 @@ import { useSearchParams } from 'react-router';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import IncidentTable from '../components/IncidentTable.jsx';
 import { useFetch } from '../hooks/useFetch.js';
+import { capitalize } from '../utils/format.js';
+
+const FILTERS = [
+  { name: 'severity', allLabel: 'All severities', values: ['small', 'medium', 'critical'] },
+  { name: 'status', allLabel: 'All statuses', values: ['open', 'investigating', 'resolved'] },
+];
 
 export default function IncidentListPage() {
-  // The search and page live in the URL, so refresh, back and shared links all work.
+  // The search, filters and page live in the URL, so refresh, back and shared links all work.
   const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.get('search') ?? '';
   const { data, error, reload } = useFetch(`/incidents?${searchParams}`);
@@ -42,6 +48,21 @@ export default function IncidentListPage() {
         <button type="submit" className="button">
           Search
         </button>
+        {FILTERS.map(({ name, allLabel, values }) => (
+          <select
+            key={name}
+            aria-label={`Filter by ${name}`}
+            value={searchParams.get(name) ?? ''}
+            onChange={(event) => updateParams({ [name]: event.target.value, page: '' })}
+          >
+            <option value="">{allLabel}</option>
+            {values.map((value) => (
+              <option key={value} value={value}>
+                {capitalize(value)}
+              </option>
+            ))}
+          </select>
+        ))}
       </form>
 
       <ErrorMessage error={error} onRetry={reload} />
