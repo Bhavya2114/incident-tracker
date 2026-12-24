@@ -12,3 +12,6 @@ export const NEXT_STATUS = {
   investigating: 'resolved',
   resolved: null,
 };
+
+// A critical incident that is not resolved after this long is overdue.
+export const OVERDUE_AFTER_MS = 60 * 60 * 1000;

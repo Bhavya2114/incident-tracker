@@ -1,0 +1,21 @@
+import { request } from './client.js';
+
+export function createIncident(incident) {
+  return request('/incidents', { method: 'POST', body: incident });
+}
+
+export function updateIncident(id, changes) {
+  return request(`/incidents/${id}`, { method: 'PATCH', body: changes });
+}
+
+export function changeStatus(id, status) {
+  return request(`/incidents/${id}/status`, { method: 'PATCH', body: { status } });
+}
+
+export function addNote(id, message) {
+  return request(`/incidents/${id}/notes`, { method: 'POST', body: { message } });
+}
+
+export function deleteIncident(id) {
+  return request(`/incidents/${id}`, { method: 'DELETE' });
+}

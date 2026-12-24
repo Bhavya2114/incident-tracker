@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 import { env } from './config/env.js';
+import { getDashboard } from './controllers/dashboardController.js';
 import { getHealth } from './controllers/healthController.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import incidentRoutes from './routes/incidentRoutes.js';
@@ -12,6 +13,7 @@ app.use(cors({ origin: env.clientUrl }));
 app.use(express.json());
 
 app.get('/api/health', getHealth);
+app.get('/api/dashboard', getDashboard);
 app.use('/api/incidents', incidentRoutes);
 
 app.use(notFound);

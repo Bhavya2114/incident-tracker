@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { SEVERITIES, SOURCES, STATUSES } from '../constants/incident.js';
+import { OVERDUE_AFTER_MS, SEVERITIES, SOURCES, STATUSES } from '../constants/incident.js';
 
 const incidentSchema = new mongoose.Schema(
   {
@@ -35,12 +35,22 @@ const incidentSchema = new mongoose.Schema(
     assignee: {
       type: String,
       trim: true,
+      default: '',
       maxlength: [100, 'Assignee must be at most 100 characters'],
     },
     resolvedAt: { type: Date, default: null },
   },
-  { timestamps: true },
+  { timestamps: true, id: false, toJSON: { virtuals: true } },
 );
+
+// Worked out each time an incident is sent to the client, not stored in MongoDB.
+incidentSchema.virtual('isOverdue').get(function isOverdue() {
+  return (
+    this.severity === 'critical' &&
+    this.status !== 'resolved' &&
+    Date.now() - this.createdAt.getTime() > OVERDUE_AFTER_MS
+  );
+});
 
 // The list is always sorted by newest first.
 incidentSchema.index({ createdAt: -1 });
