@@ -3,6 +3,7 @@ import { SEVERITIES, STATUSES } from '../constants/incident.js';
 import { AppError } from '../utils/AppError.js';
 
 const MAX_PAGE_SIZE = 100;
+const MAX_NOTE_LENGTH = 500;
 
 export function validateIncidentId(req, res, next) {
   if (!mongoose.isObjectIdOrHexString(req.params.id)) {
@@ -29,6 +30,15 @@ export function allowFields(...allowedFields) {
 
 export function validateStatus(req, res, next) {
   assertOneOf('Status', req.body.status, STATUSES);
+  next();
+}
+
+export function validateNote(req, res, next) {
+  const { message } = req.body;
+  const length = typeof message === 'string' ? message.trim().length : 0;
+  if (length < 1 || length > MAX_NOTE_LENGTH) {
+    throw new AppError(400, `Message must be text of 1 to ${MAX_NOTE_LENGTH} characters`);
+  }
   next();
 }
 

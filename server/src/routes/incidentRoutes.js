@@ -4,6 +4,7 @@ import {
   allowFields,
   validateIncidentId,
   validateListQuery,
+  validateNote,
   validateStatus,
 } from '../middleware/validateRequest.js';
 
@@ -18,6 +19,7 @@ router.use('/:id', validateIncidentId);
 router.get('/:id', incidentController.getIncident);
 router.patch('/:id', allowFields(...EDITABLE_FIELDS), incidentController.updateIncident);
 router.patch('/:id/status', allowFields('status'), validateStatus, incidentController.changeStatus);
+router.post('/:id/notes', allowFields('message'), validateNote, incidentController.addNote);
 router.delete('/:id', incidentController.deleteIncident);
 
 export default router;

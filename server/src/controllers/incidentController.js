@@ -26,6 +26,11 @@ export async function changeStatus(req, res) {
   res.json({ incident });
 }
 
+export async function addNote(req, res) {
+  const event = await incidentService.addNote(req.params.id, req.body.message);
+  res.status(201).json({ event });
+}
+
 export async function deleteIncident(req, res) {
   await incidentService.deleteIncident(req.params.id);
   res.status(204).end();

@@ -90,6 +90,11 @@ export async function changeStatus(id, newStatus) {
   return incident;
 }
 
+export async function addNote(id, message) {
+  await findIncident(id);
+  return addEvent(id, 'note', message);
+}
+
 export async function deleteIncident(id) {
   const incident = await findIncident(id);
   await IncidentEvent.deleteMany({ incidentId: id });

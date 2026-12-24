@@ -12,6 +12,9 @@ build/
 coverage/
 *.log
 
+# Code0 working files (the plans we keep are in docs/code0)
+.code0/
+
 # OS files
 .DS_Store
 Thumbs.db

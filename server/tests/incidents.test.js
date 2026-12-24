@@ -116,6 +116,50 @@ test('the edit API cannot change the status', async () => {
   await request(app).patch(`${API}/${incident._id}`).send({ status: 'resolved' }).expect(400);
 });
 
+test('adds a note to the end of the timeline', async () => {
+  const incident = await createIncident();
+  const { body } = await request(app)
+    .post(`${API}/${incident._id}/notes`)
+    .send({ message: '  Restarted the server  ' })
+    .expect(201);
+  assert.equal(body.event.type, 'note');
+  assert.equal(body.event.incidentId, incident._id);
+  assert.equal(body.event.message, 'Restarted the server');
+
+  const details = await request(app).get(`${API}/${incident._id}`).expect(200);
+  assert.equal(details.body.events.at(-1)._id, body.event._id);
+});
+
+test('accepts notes of 1 to 500 characters only', async () => {
+  const incident = await createIncident();
+  const url = `${API}/${incident._id}/notes`;
+
+  for (const message of ['a', 'a'.repeat(500), ` ${'a'.repeat(500)} `]) {
+    await request(app).post(url).send({ message }).expect(201);
+  }
+
+  await request(app).post(url).expect(400);
+  const invalidBodies = [
+    {},
+    { message: '' },
+    { message: '   ' },
+    { message: 42 },
+    { message: { $ne: '' } },
+    { message: 'a'.repeat(501) },
+    { message: 'Valid text', type: 'created' },
+  ];
+  for (const body of invalidBodies) {
+    await request(app).post(url).send(body).expect(400);
+  }
+  assert.equal(await IncidentEvent.countDocuments({ type: 'note' }), 3);
+});
+
+test('cannot add a note to an invalid or missing incident', async () => {
+  await request(app).post(`${API}/not-an-id/notes`).send({ message: 'Hello' }).expect(400);
+  await request(app).post(`${API}/${MISSING_ID}/notes`).send({ message: 'Hello' }).expect(404);
+  assert.equal(await IncidentEvent.countDocuments(), 0);
+});
+
 test('deletes an incident together with its timeline', async () => {
   const incident = await createIncident();
   await request(app).delete(`${API}/${incident._id}`).expect(204);

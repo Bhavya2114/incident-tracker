@@ -53,6 +53,7 @@ A request passes through these folders in `server/src`, in this order:
 | GET | `/api/incidents/:id` | Get one incident and its timeline |
 | PATCH | `/api/incidents/:id` | Edit title, description, service, severity or assignee |
 | PATCH | `/api/incidents/:id/status` | Change the status |
+| POST | `/api/incidents/:id/notes` | Add a note to the timeline. Body: `message`, 1 to 500 characters |
 | DELETE | `/api/incidents/:id` | Delete an incident and its timeline |
 
 **Status rule:** an incident moves from `open` to `investigating` to `resolved`. Any other change returns 409.
