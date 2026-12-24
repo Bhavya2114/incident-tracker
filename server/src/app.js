@@ -1,0 +1,20 @@
+import cors from 'cors';
+import express from 'express';
+import { env } from './config/env.js';
+import { getHealth } from './controllers/healthController.js';
+import { errorHandler, notFound } from './middleware/errorHandler.js';
+import incidentRoutes from './routes/incidentRoutes.js';
+
+// Kept separate from server.js so tests can use the app without opening a port.
+const app = express();
+
+app.use(cors({ origin: env.clientUrl }));
+app.use(express.json());
+
+app.get('/api/health', getHealth);
+app.use('/api/incidents', incidentRoutes);
+
+app.use(notFound);
+app.use(errorHandler);
+
+export default app;

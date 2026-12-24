@@ -1,0 +1,67 @@
+import mongoose from 'mongoose';
+import { SEVERITIES, STATUSES } from '../constants/incident.js';
+import { AppError } from '../utils/AppError.js';
+
+const MAX_PAGE_SIZE = 100;
+
+export function validateIncidentId(req, res, next) {
+  if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+    throw new AppError(400, 'Invalid incident id');
+  }
+  next();
+}
+
+// Rejects empty bodies and any field that is not in the allowed list.
+export function allowFields(...allowedFields) {
+  return (req, res, next) => {
+    const { body } = req;
+    if (!body || typeof body !== 'object' || Array.isArray(body) || !Object.keys(body).length) {
+      throw new AppError(400, `Send a JSON object with: ${allowedFields.join(', ')}`);
+    }
+
+    const unknownFields = Object.keys(body).filter((field) => !allowedFields.includes(field));
+    if (unknownFields.length > 0) {
+      throw new AppError(400, `These fields are not allowed here: ${unknownFields.join(', ')}`);
+    }
+    next();
+  };
+}
+
+export function validateStatus(req, res, next) {
+  assertOneOf('Status', req.body.status, STATUSES);
+  next();
+}
+
+// Checks the list filters and saves clean values in res.locals.filters.
+export function validateListQuery(req, res, next) {
+  const { search, severity, status, page = '1', limit = '10' } = req.query;
+
+  if (search !== undefined && (typeof search !== 'string' || search.length > 100)) {
+    throw new AppError(400, 'Search must be text of at most 100 characters');
+  }
+  if (severity) assertOneOf('Severity', severity, SEVERITIES);
+  if (status) assertOneOf('Status', status, STATUSES);
+
+  res.locals.filters = {
+    search: search?.trim(),
+    severity,
+    status,
+    page: parsePositiveInteger('Page', page),
+    limit: parsePositiveInteger('Limit', limit, MAX_PAGE_SIZE),
+  };
+  next();
+}
+
+function assertOneOf(name, value, allowedValues) {
+  if (!allowedValues.includes(value)) {
+    throw new AppError(400, `${name} must be one of: ${allowedValues.join(', ')}`);
+  }
+}
+
+function parsePositiveInteger(name, value, max = 1_000_000) {
+  const number = Number(value);
+  if (!Number.isInteger(number) || number < 1 || number > max) {
+    throw new AppError(400, `${name} must be a whole number from 1 to ${max}`);
+  }
+  return number;
+}
