@@ -1,0 +1,32 @@
+# Render reads this file to create the backend and the demo service.
+# "sync: false" means Render asks for the value, so secrets stay out of GitHub.
+services:
+  - type: web
+    name: incident-tracker-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGO_URI
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: DEMO_SERVICE_URL
+        sync: false
+
+  # No healthCheckPath here: this service is unhealthy on purpose, and Render would restart it.
+  - type: web
+    name: incident-tracker-demo-service
+    runtime: node
+    plan: free
+    rootDir: demo-service
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
