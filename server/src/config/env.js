@@ -6,6 +6,10 @@ export const env = {
   port: Number(process.env.PORT) || 5000,
   mongoUri: process.env.MONGO_URI,
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  // Any service with an OpenAI-style chat API works. "openrouter/free" picks a free model.
+  aiApiUrl: process.env.AI_API_URL || 'https://openrouter.ai/api/v1',
+  aiApiKey: process.env.AI_API_KEY,
+  aiModel: process.env.AI_MODEL || 'openrouter/free',
   // How long to wait after a fix before checking if it worked.
   fixWaitMs: 3000,
   demoServiceUrl: process.env.DEMO_SERVICE_URL || 'http://localhost:5001',

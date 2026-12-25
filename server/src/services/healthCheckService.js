@@ -10,7 +10,14 @@ import {
 import { Incident } from '../models/Incident.js';
 import { IncidentEvent } from '../models/IncidentEvent.js';
 import { findProblem, getParts, sendCommand } from './demoServiceClient.js';
-import { addEvent, changeStatus, createIncident } from './incidentService.js';
+import { findFreeEngineer } from './engineerService.js';
+import {
+  addEvent,
+  changeStatus,
+  createIncident,
+  resolveIncident,
+  updateIncident,
+} from './incidentService.js';
 
 const MAX_INCIDENTS_SHOWN = 5;
 
@@ -36,6 +43,36 @@ export function runHealthCheck() {
     currentCheck = null;
   });
   return currentCheck;
+}
+
+// Runs a fix that an engineer approved. Returns true if the service is healthy afterwards.
+// It counts as a check, so a normal health check cannot run in the middle of it.
+export async function runApprovedFix(incidentId, fix) {
+  while (currentCheck) {
+    await currentCheck.catch(() => {});
+  }
+
+  const fixRun = applyApprovedFix(incidentId, fix).finally(() => {
+    currentCheck = null;
+  });
+  currentCheck = fixRun;
+  return fixRun;
+}
+
+async function applyApprovedFix(incidentId, fix) {
+  fixing = true;
+  try {
+    const worked = await applyFix(fix);
+    if (worked) {
+      await addEvent(incidentId, 'ai_fix', 'The fix worked. The service is healthy again');
+      await resolveIncident(incidentId);
+    } else {
+      await addEvent(incidentId, 'ai_fix', `The fix did not work: ${fix.label}`);
+    }
+    return worked;
+  } finally {
+    fixing = false;
+  }
 }
 
 export async function getServiceHealth() {
@@ -72,8 +109,7 @@ async function resolveGoneProblems(currentProblem) {
 
   for (const incident of incidents) {
     await addEvent(incident._id, 'auto_fix', 'The health check no longer finds this problem');
-    if (incident.status === 'open') await changeStatus(incident._id, 'investigating');
-    await changeStatus(incident._id, 'resolved');
+    await resolveIncident(incident._id);
   }
 }
 
@@ -89,7 +125,14 @@ async function handleProblem(problem) {
   // The same problem gets one incident, not a new one at every check.
   const incident =
     (await Incident.findOne({ source: 'auto', problem, status: { $ne: 'resolved' } })) ??
-    (await createIncident({ ...details, service: DEMO_SERVICE_NAME, source: 'auto', problem }));
+    (await createIncident({
+      ...details,
+      service: DEMO_SERVICE_NAME,
+      source: 'auto',
+      problem,
+      // Call an engineer at once when there is no automatic fix.
+      assignee: fix ? '' : await findFreeEngineer(),
+    }));
 
   // An incident that is already critical has been left for a person.
   if (fix && incident.severity !== 'critical') {
@@ -125,8 +168,11 @@ async function tryToFix(incident, fix) {
   await addEvent(
     incident._id,
     'auto_fix',
-    'The automatic fix did not work. Severity is now critical and a person must fix this',
+    'The automatic fix did not work. Severity is now critical and an engineer must fix this',
   );
+  if (!incident.assignee) {
+    await updateIncident(incident._id, { assignee: await findFreeEngineer() });
+  }
 }
 
 // Returns true only if a new health check shows that the fix worked.

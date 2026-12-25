@@ -6,9 +6,9 @@ import { AppError } from '../utils/AppError.js';
 const MAX_PAGE_SIZE = 100;
 const MAX_NOTE_LENGTH = 500;
 
-export function validateIncidentId(req, res, next) {
+export function validateId(req, res, next) {
   if (!mongoose.isObjectIdOrHexString(req.params.id)) {
-    throw new AppError(400, 'Invalid incident id');
+    throw new AppError(400, 'Invalid id');
   }
   next();
 }

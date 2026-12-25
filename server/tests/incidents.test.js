@@ -6,6 +6,7 @@ import request from 'supertest';
 import app from '../src/app.js';
 import { Incident } from '../src/models/Incident.js';
 import { IncidentEvent } from '../src/models/IncidentEvent.js';
+import { Message } from '../src/models/Message.js';
 
 const API = '/api/incidents';
 const MISSING_ID = '507f1f77bcf86cd799439011';
@@ -31,7 +32,7 @@ after(async () => {
 });
 
 beforeEach(async () => {
-  await Promise.all([Incident.deleteMany(), IncidentEvent.deleteMany()]);
+  await Promise.all([Incident.deleteMany(), IncidentEvent.deleteMany(), Message.deleteMany()]);
 });
 
 async function createIncident(overrides = {}) {
@@ -108,7 +109,24 @@ test('edits an incident and records only the fields that changed', async () => {
   assert.equal(body.incident.assignee, 'Rahul');
 
   const details = await request(app).get(`${API}/${incident._id}`).expect(200);
-  assert.equal(details.body.events.at(-1).message, 'Updated assignee');
+  const messages = details.body.events.map((event) => event.message);
+  assert.deepEqual(messages.slice(1), ['Updated assignee', 'Rahul was assigned and got a message']);
+});
+
+test('sends a message to the assigned engineer, which can be marked as read', async () => {
+  const incident = await createIncident({ assignee: 'Asha' });
+  const { body } = await request(app).get('/api/messages').expect(200);
+  assert.equal(body.unreadCount, 1);
+  assert.equal(body.messages[0].engineer, 'Asha');
+  assert.equal(body.messages[0].incidentId, incident._id);
+
+  await request(app).patch(`/api/messages/${body.messages[0]._id}/read`).expect(200);
+  await request(app).patch(`/api/messages/${MISSING_ID}/read`).expect(404);
+  const after = await request(app).get('/api/messages').expect(200);
+  assert.equal(after.body.unreadCount, 0);
+
+  await request(app).delete(`${API}/${incident._id}`).expect(204);
+  assert.equal(await Message.countDocuments(), 0);
 });
 
 test('the edit API cannot change the status', async () => {

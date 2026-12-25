@@ -1,6 +1,12 @@
 import { Link, NavLink, Outlet } from 'react-router';
+import { useFetch } from '../hooks/useFetch.js';
+
+const REFRESH_INTERVAL_MS = 5000;
 
 export default function Layout() {
+  const { data } = useFetch('/messages', { refreshEvery: REFRESH_INTERVAL_MS });
+  const unreadCount = data?.unreadCount ?? 0;
+
   return (
     <>
       <header className="header">
@@ -16,6 +22,10 @@ export default function Layout() {
               Incidents
             </NavLink>
             <NavLink to="/service-health">Service health</NavLink>
+            <NavLink to="/messages">
+              Messages
+              {unreadCount > 0 && <span className="unread-count">{unreadCount}</span>}
+            </NavLink>
           </nav>
           <Link to="/incidents/new" className="button button-primary">
             Report incident

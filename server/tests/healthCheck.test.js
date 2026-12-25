@@ -6,8 +6,10 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import app from '../src/app.js';
 import { env } from '../src/config/env.js';
+import { ENGINEERS } from '../src/constants/engineers.js';
 import { Incident } from '../src/models/Incident.js';
 import { IncidentEvent } from '../src/models/IncidentEvent.js';
+import { Message } from '../src/models/Message.js';
 import { runHealthCheck } from '../src/services/healthCheckService.js';
 
 let mongo;
@@ -50,7 +52,7 @@ beforeEach(async () => {
   problem = null;
   fixWorks = true;
   fixCalls = 0;
-  await Promise.all([Incident.deleteMany(), IncidentEvent.deleteMany()]);
+  await Promise.all([Incident.deleteMany(), IncidentEvent.deleteMany(), Message.deleteMany()]);
   await runHealthCheck();
 });
 
@@ -85,6 +87,8 @@ test('makes the incident critical after 2 failed fixes, then leaves it alone', a
   assert.equal(incidents[0].severity, 'critical');
   assert.equal(incidents[0].status, 'investigating');
   assert.equal(fixCalls, 2);
+  assert.ok(ENGINEERS.includes(incidents[0].assignee));
+  assert.equal(await Message.countDocuments(), 1);
 });
 
 test('resolves the incident when the problem is gone, and can fix the next one', async () => {
@@ -110,6 +114,24 @@ test('never tries to fix a critical problem', async () => {
   assert.equal(incident.severity, 'critical');
   assert.equal(incident.status, 'open');
   assert.equal(fixCalls, 0);
+
+  const [message] = await Message.find();
+  assert.equal(message.engineer, incident.assignee);
+});
+
+test('calls the engineer with the fewest unresolved incidents', async () => {
+  const [busy, free] = ENGINEERS;
+  await Incident.create({
+    title: 'Other work',
+    description: 'Test',
+    service: 'web',
+    severity: 'medium',
+    assignee: busy,
+  });
+  problem = 'database_down';
+  await runHealthCheck();
+  const incident = await Incident.findOne({ source: 'auto' });
+  assert.equal(incident.assignee, free);
 });
 
 test('checks that run at the same time create only one incident', async () => {

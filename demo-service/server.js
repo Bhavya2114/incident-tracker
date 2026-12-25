@@ -57,6 +57,16 @@ app.post('/clear-cache', (req, res) => {
   res.status(204).end();
 });
 
+app.post('/restart-cache', (req, res) => {
+  state = { ...state, cacheFull: false, cacheStuck: false };
+  res.status(204).end();
+});
+
+app.post('/reconnect-database', (req, res) => {
+  state = { ...state, databaseDown: false };
+  res.status(204).end();
+});
+
 // Stands in for a person repairing the service by hand.
 app.post('/repair', (req, res) => {
   state = { ...HEALTHY };

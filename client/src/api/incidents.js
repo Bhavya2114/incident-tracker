@@ -19,3 +19,11 @@ export function addNote(id, message) {
 export function deleteIncident(id) {
   return request(`/incidents/${id}`, { method: 'DELETE' });
 }
+
+export function askAi(id) {
+  return request(`/incidents/${id}/ai-suggestion`, { method: 'POST' });
+}
+
+export function approveSuggestion(id) {
+  return request(`/incidents/${id}/ai-suggestion/approve`, { method: 'POST' });
+}

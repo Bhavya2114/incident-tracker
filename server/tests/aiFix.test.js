@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, test } from 'node:test';
+import express from 'express';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import mongoose from 'mongoose';
+import request from 'supertest';
+import app from '../src/app.js';
+import { env } from '../src/config/env.js';
+import { Incident } from '../src/models/Incident.js';
+import { IncidentEvent } from '../src/models/IncidentEvent.js';
+import { Message } from '../src/models/Message.js';
+import { runHealthCheck } from '../src/services/healthCheckService.js';
+
+const GOOD_ANSWER = {
+  cause: 'The website lost its connection to the database.',
+  explanation: 'Reconnecting opens it again.',
+  fix: 'reconnect_database',
+};
+
+let mongo;
+let fakeServer;
+let problem;
+let fixCalls;
+let sendAiAnswer;
+let aiRequest;
+
+// One stand-in server for both the demo service and the AI, so tests are free and repeatable.
+function startFakeServer() {
+  const fake = express();
+  fake.use(express.json());
+  fake.get('/health', (req, res) => {
+    res.status(problem ? 503 : 200).json({ healthy: !problem, problem });
+  });
+  fake.post('/reconnect-database', (req, res) => {
+    fixCalls += 1;
+    problem = null;
+    res.status(204).end();
+  });
+  fake.post('/restart-cache', (req, res) => {
+    fixCalls += 1;
+    res.status(204).end();
+  });
+  fake.post('/chat/completions', (req, res) => {
+    aiRequest = req;
+    sendAiAnswer(res);
+  });
+  return new Promise((resolve) => {
+    const server = fake.listen(0, () => resolve(server));
+  });
+}
+
+function answerWith(answer) {
+  const content = typeof answer === 'string' ? answer : JSON.stringify(answer);
+  sendAiAnswer = (res) => res.json({ choices: [{ message: { content } }] });
+}
+
+before(async () => {
+  mongo = await MongoMemoryServer.create();
+  await mongoose.connect(mongo.getUri());
+  fakeServer = await startFakeServer();
+});
+
+after(async () => {
+  fakeServer?.close();
+  await mongoose.disconnect();
+  await mongo?.stop();
+});
+
+beforeEach(async () => {
+  const url = `http://localhost:${fakeServer.address().port}`;
+  Object.assign(env, { demoServiceUrl: url, aiApiUrl: url, aiApiKey: 'test-key', fixWaitMs: 0 });
+  await Promise.all([Incident.deleteMany(), IncidentEvent.deleteMany(), Message.deleteMany()]);
+  fixCalls = 0;
+  answerWith(GOOD_ANSWER);
+});
+
+async function breakDatabase() {
+  problem = 'database_down';
+  await runHealthCheck();
+  const incident = await Incident.findOne();
+  return `/api/incidents/${incident._id}/ai-suggestion`;
+}
+
+test('saves the AI suggestion but does not run it', async () => {
+  const url = await breakDatabase();
+  const { body } = await request(app).post(url).expect(200);
+  assert.equal(body.incident.aiSuggestion.fix, 'reconnect_database');
+  assert.equal(body.incident.aiSuggestion.status, 'pending');
+  assert.equal(body.incident.status, 'open');
+  assert.equal(fixCalls, 0);
+  assert.equal(aiRequest.headers.authorization, 'Bearer test-key');
+});
+
+test('runs the fix once after approval and resolves the incident', async () => {
+  const url = await breakDatabase();
+  await request(app).post(url).expect(200);
+
+  const responses = await Promise.all([
+    request(app).post(`${url}/approve`),
+    request(app).post(`${url}/approve`),
+  ]);
+  assert.deepEqual(responses.map((response) => response.status).sort(), [200, 409]);
+  assert.equal(fixCalls, 1);
+
+  const incident = await Incident.findOne();
+  assert.equal(incident.status, 'resolved');
+  assert.equal(incident.aiSuggestion.status, 'worked');
+});
+
+test('keeps the incident open when the approved fix does not work', async () => {
+  answerWith({ ...GOOD_ANSWER, fix: 'restart_cache' });
+  const url = await breakDatabase();
+  await request(app).post(url).expect(200);
+  const { body } = await request(app).post(`${url}/approve`).expect(200);
+  assert.equal(body.incident.aiSuggestion.status, 'failed');
+  assert.equal(body.incident.status, 'open');
+  await request(app).post(`${url}/approve`).expect(409);
+});
+
+test('cannot approve when the AI found no suitable fix', async () => {
+  answerWith({ ...GOOD_ANSWER, fix: 'none' });
+  const url = await breakDatabase();
+  await request(app).post(url).expect(200);
+  await request(app).post(`${url}/approve`).expect(409);
+  assert.equal(fixCalls, 0);
+});
+
+test('rejects answers that are not in the agreed format', async () => {
+  const url = await breakDatabase();
+  for (const answer of ['not json', {}, 'null', { ...GOOD_ANSWER, fix: 'delete_everything' }]) {
+    answerWith(answer);
+    await request(app).post(url).expect(502);
+  }
+  const incident = await Incident.findOne();
+  assert.equal(incident.aiSuggestion, undefined);
+});
+
+test('explains a missing key, a wrong key and a used-up limit', async () => {
+  const url = await breakDatabase();
+  const ask = async (status) => (await request(app).post(url).expect(status)).body.error.message;
+
+  sendAiAnswer = (res) => res.status(401).json({ error: { code: 401 } });
+  assert.match(await ask(502), /key is not valid/);
+  sendAiAnswer = (res) => res.json({ error: { code: 429 } });
+  assert.match(await ask(503), /limit is reached/);
+  env.aiApiKey = undefined;
+  assert.match(await ask(503), /not set up/);
+});
+
+test('AI is not used for incidents that a person reported', async () => {
+  const incident = await Incident.create({
+    title: 'Reported by hand',
+    description: 'Test',
+    service: 'web',
+    severity: 'small',
+  });
+  await request(app).post(`/api/incidents/${incident._id}/ai-suggestion`).expect(409);
+});

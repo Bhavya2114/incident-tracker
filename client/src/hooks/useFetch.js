@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { request } from '../api/client.js';
 
 // Loads data from the API when a page opens, and again when the path changes.
+// With "refreshEvery" (in milliseconds), it also keeps the data up to date.
 // The old data stays on screen until the new data arrives.
-export function useFetch(path) {
+export function useFetch(path, { refreshEvery } = {}) {
   const [result, setResult] = useState({ data: null, error: null });
   const [reloadCount, setReloadCount] = useState(0);
 
@@ -21,6 +22,12 @@ export function useFetch(path) {
   }, [path, reloadCount]);
 
   const reload = useCallback(() => setReloadCount((count) => count + 1), []);
+
+  useEffect(() => {
+    if (!refreshEvery) return undefined;
+    const timer = setInterval(reload, refreshEvery);
+    return () => clearInterval(timer);
+  }, [refreshEvery, reload]);
 
   return { ...result, reload };
 }

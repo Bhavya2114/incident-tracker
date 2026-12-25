@@ -1,18 +1,25 @@
 import { NEXT_STATUS } from '../constants/incident.js';
 import { Incident } from '../models/Incident.js';
 import { IncidentEvent } from '../models/IncidentEvent.js';
+import { Message } from '../models/Message.js';
 import { AppError } from '../utils/AppError.js';
+import { sendAssignmentMessage } from './messageService.js';
 
 export function addEvent(incidentId, type, message) {
   return IncidentEvent.create({ incidentId, type, message });
 }
 
-async function findIncident(id) {
+export async function findIncident(id) {
   const incident = await Incident.findById(id);
   if (!incident) {
     throw new AppError(404, 'Incident not found');
   }
   return incident;
+}
+
+async function notifyAssignee(incident) {
+  await sendAssignmentMessage(incident);
+  await addEvent(incident._id, 'assigned', `${incident.assignee} was assigned and got a message`);
 }
 
 // Makes characters such as "(" or "*" match as plain text in a search.
@@ -23,6 +30,7 @@ function escapeRegex(text) {
 export async function createIncident(data) {
   const incident = await Incident.create(data);
   await addEvent(incident._id, 'created', `Incident created with ${incident.severity} severity`);
+  if (incident.assignee) await notifyAssignee(incident);
   return incident;
 }
 
@@ -66,6 +74,7 @@ export async function updateIncident(id, changes) {
 
   await incident.save();
   await addEvent(id, 'updated', `Updated ${changedFields.join(', ')}`);
+  if (changedFields.includes('assignee') && incident.assignee) await notifyAssignee(incident);
   return incident;
 }
 
@@ -90,6 +99,13 @@ export async function changeStatus(id, newStatus) {
   return incident;
 }
 
+// Moves an incident to resolved through the normal steps, so the timeline stays complete.
+export async function resolveIncident(id) {
+  const { status } = await findIncident(id);
+  if (status === 'open') await changeStatus(id, 'investigating');
+  if (status !== 'resolved') await changeStatus(id, 'resolved');
+}
+
 export async function addNote(id, message) {
   await findIncident(id);
   return addEvent(id, 'note', message);
@@ -97,6 +113,9 @@ export async function addNote(id, message) {
 
 export async function deleteIncident(id) {
   const incident = await findIncident(id);
-  await IncidentEvent.deleteMany({ incidentId: id });
+  await Promise.all([
+    IncidentEvent.deleteMany({ incidentId: id }),
+    Message.deleteMany({ incidentId: id }),
+  ]);
   await incident.deleteOne();
 }

@@ -1,5 +1,23 @@
 import mongoose from 'mongoose';
-import { OVERDUE_AFTER_MS, SEVERITIES, SOURCES, STATUSES } from '../constants/incident.js';
+import {
+  OVERDUE_AFTER_MS,
+  SEVERITIES,
+  SOURCES,
+  STATUSES,
+  SUGGESTION_STATUSES,
+} from '../constants/incident.js';
+
+// The newest answer from the AI. "fix" is empty when the AI found no suitable fix.
+const suggestionSchema = new mongoose.Schema(
+  {
+    cause: { type: String, required: true },
+    explanation: { type: String, required: true },
+    fix: { type: String },
+    fixLabel: { type: String },
+    status: { type: String, enum: SUGGESTION_STATUSES, default: 'pending' },
+  },
+  { _id: false },
+);
 
 const incidentSchema = new mongoose.Schema(
   {
@@ -34,6 +52,7 @@ const incidentSchema = new mongoose.Schema(
     source: { type: String, enum: SOURCES, default: 'manual' },
     // Set only by health checks, to recognise a problem that already has an incident.
     problem: { type: String },
+    aiSuggestion: { type: suggestionSchema },
     assignee: {
       type: String,
       trim: true,

@@ -13,6 +13,7 @@ A MERN stack app for recording problems in a service (such as a website going do
 - See open work, average time to fix, incidents per day and overdue critical incidents on a dashboard
 - Watch the demo service break and recover live, including what its customers would see
 - Check a demo service every 30 seconds, report its problems and fix small ones automatically
+- Message an engineer about bigger problems, and let them ask AI for the cause and a fix
 
 | Incident list | Incident details |
 | --- | --- |
@@ -27,17 +28,26 @@ The `demo-service` folder holds a small service that can be broken on purpose. I
 1. The backend checks the demo service every 30 seconds.
 2. If it finds a problem, it creates an incident. The same problem never gets a second incident while the first is unresolved.
 3. For a small problem, it runs the fix, waits 3 seconds and checks the service again. If the service is healthy, the incident is resolved.
-4. After 2 failed fixes, the incident becomes critical and is left for a person.
-5. When a person repairs the service, the next check sees that the problem is gone and resolves the incident.
+4. After 2 failed fixes, the incident becomes critical and an engineer is called.
+5. When someone repairs the service, the next check sees that the problem is gone and resolves the incident.
 
 | Problem | Severity | What happens |
 | --- | --- | --- |
 | Cache is full | Small | Fixed automatically |
-| Cache is full and jammed | Small, then critical | The fix fails twice, then a person must help |
-| Database is down | Critical | Never fixed automatically |
-| No answer to 3 checks in a row | Critical | Never fixed automatically |
+| Cache is full and jammed | Small, then critical | The fix fails twice, then an engineer is called |
+| Database is down | Critical | An engineer is called at once |
+| No answer to 3 checks in a row | Critical | An engineer is called at once |
 
 Fixes come from a fixed list in `server/src/constants/healthCheck.js`. Users cannot send commands for the server to run.
+
+## How an engineer fixes a problem with AI
+
+1. The app assigns the incident to the engineer with the fewest unresolved incidents and sends an in-app message.
+2. The engineer opens the incident and clicks **Ask AI**. The backend sends the incident, its timeline and the state of the service to an AI model through [OpenRouter](https://openrouter.ai).
+3. The AI answers with the likely cause and one fix from the fixed list. The backend checks the answer and rejects anything that is not in the list.
+4. Nothing runs until the engineer clicks **Approve and run the fix**. Then the app runs it, checks the service, and resolves the incident if it is healthy.
+
+This needs a free OpenRouter key in `AI_API_KEY` in `server/.env`. Everything else works without it. The engineers' names are in `server/src/constants/engineers.js`.
 
 ## Technologies
 
@@ -124,11 +134,15 @@ A request passes through these folders in `server/src`, in this order:
 | PATCH | `/api/incidents/:id` | Edit title, description, service, severity or assignee |
 | PATCH | `/api/incidents/:id/status` | Change the status |
 | POST | `/api/incidents/:id/notes` | Add a note to the timeline. Body: `message`, 1 to 500 characters |
+| POST | `/api/incidents/:id/ai-suggestion` | Ask AI for the cause and a fix |
+| POST | `/api/incidents/:id/ai-suggestion/approve` | Run the suggested fix |
 | DELETE | `/api/incidents/:id` | Delete an incident and its timeline |
 | GET | `/api/demo-service` | Get the live state of the demo service, the last health check and the latest automatic incidents |
 | POST | `/api/demo-service/check` | Run a health check now |
 | POST | `/api/demo-service/break` | Break the demo service. Body: `problem` (`cache_full`, `cache_stuck` or `database_down`) |
 | POST | `/api/demo-service/repair` | Repair the demo service |
+| GET | `/api/messages` | List the messages to engineers |
+| PATCH | `/api/messages/:id/read` | Mark a message as read |
 
 **Status rule:** an incident moves from `open` to `investigating` to `resolved`. Any other change returns 409.
 
@@ -152,10 +166,13 @@ I first tried the Code0 VS Code extension. It planned the notes API ([plan](docs
 | Notes API | Code0 wrote the plan and Claude wrote the code from it | Automated tests for note length, wrong input and missing incidents |
 | React frontend | Claude built the pages, form and dashboard | The full flow in a browser. This showed that the critical label was hard to see on overdue rows, which was then fixed |
 | Automatic fixes | Claude built the demo service, health checks and fix rules | Automated tests, and breaking the service in each of the 3 ways in a browser |
+| AI help for engineers | Claude built the messages, the AI request and the approval step | Automated tests with a stand-in AI, including wrong answers, a wrong key and two approvals at the same time |
 | Filters | Claude added the severity and status filters | In a browser, together with search, page changes and the back button |
 
 ## Known limitations
 
-- There is no login, so anyone who can reach the API can change incidents.
+- There is no login, so anyone who can reach the API can change incidents, approve a fix or use up the free AI limit. For the same reason, everyone sees the messages of all engineers.
+- Messages are shown only inside the app. Email or Slack would be the next step.
+- AI answers can be wrong, which is why an engineer must approve each fix.
 - An incident and its timeline event are saved one after the other, not in a single transaction. If the database fails between the two, the timeline can miss an entry.
 - Health checks assume that only one copy of the backend is running. Two copies could report the same problem twice.

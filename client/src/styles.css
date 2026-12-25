@@ -715,3 +715,50 @@ textarea {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.ai-answer {
+  margin: 0;
+}
+
+.ai-answer dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.ai-answer dd {
+  margin: 0 0 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+/* Messages */
+
+.unread-count {
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.5rem;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--danger);
+  border-radius: 999px;
+}
+
+.messages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.messages li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.messages p {
+  margin: 0.5rem 0 0.9rem;
+}
+
+.message-unread {
+  border-color: var(--accent);
+}

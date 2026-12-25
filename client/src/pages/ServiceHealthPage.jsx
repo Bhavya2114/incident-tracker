@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { breakService, checkNow, repairService } from '../api/demoService.js';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import IncidentTable from '../components/IncidentTable.jsx';
@@ -19,23 +18,18 @@ const BREAK_OPTIONS = [
   {
     problem: 'cache_stuck',
     label: 'Fill and jam the cache',
-    result: 'Clearing the cache fails twice, so a person must repair it.',
+    result: 'Clearing the cache fails twice, so an engineer gets a message.',
   },
   {
     problem: 'database_down',
     label: 'Disconnect the database',
-    result: 'The shop stops working. The app never tries to fix this alone.',
+    result: 'The shop stops working. An engineer gets a message at once.',
   },
 ];
 
 export default function ServiceHealthPage() {
-  const { data, error, reload } = useFetch('/demo-service');
-
   // The server checks and fixes the service by itself, so keep this page up to date.
-  useEffect(() => {
-    const timer = setInterval(reload, REFRESH_INTERVAL_MS);
-    return () => clearInterval(timer);
-  }, [reload]);
+  const { data, error, reload } = useFetch('/demo-service', { refreshEvery: REFRESH_INTERVAL_MS });
 
   const { run, busy, error: actionError } = useAction(async (action) => {
     await action();
