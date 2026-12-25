@@ -3,11 +3,25 @@ import { AppError } from '../utils/AppError.js';
 
 const TIMEOUT_MS = 10 * 1000;
 
-function callDemoService(path, options) {
+// The page asks for the live state every 2 seconds, so it cannot wait long.
+const LIVE_TIMEOUT_MS = 2 * 1000;
+
+function callDemoService(path, options, timeoutMs = TIMEOUT_MS) {
   return fetch(`${env.demoServiceUrl}${path}`, {
     ...options,
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
+}
+
+// Returns the live state of each part, or null when the service does not answer quickly.
+export async function getParts() {
+  try {
+    const response = await callDemoService('/health', {}, LIVE_TIMEOUT_MS);
+    const { parts } = await response.json();
+    return parts ?? null;
+  } catch {
+    return null;
+  }
 }
 
 // Returns the name of the current problem, or null when the service is healthy.

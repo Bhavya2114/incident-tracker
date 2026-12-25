@@ -48,6 +48,18 @@ export function validateNote(req, res, next) {
   next();
 }
 
+// Saves the time zone in res.locals.timeZone. The default is UTC.
+export function validateTimeZone(req, res, next) {
+  const { timeZone = 'UTC' } = req.query;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone });
+  } catch {
+    throw new AppError(400, 'Unknown time zone');
+  }
+  res.locals.timeZone = timeZone;
+  next();
+}
+
 // Checks the list filters and saves clean values in res.locals.filters.
 export function validateListQuery(req, res, next) {
   const { search, severity, status, page = '1', limit = '10' } = req.query;

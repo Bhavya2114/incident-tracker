@@ -10,7 +10,8 @@ A MERN stack app for recording problems in a service (such as a website going do
 - Search incidents and filter them by severity and status
 - Move each incident from open to investigating to resolved
 - See every change and note in a timeline
-- See open work, average time to fix and overdue critical incidents on a dashboard
+- See open work, average time to fix, incidents per day and overdue critical incidents on a dashboard
+- Watch the demo service break and recover live, including what its customers would see
 - Check a demo service every 30 seconds, report its problems and fix small ones automatically
 
 | Incident list | Incident details |
@@ -25,8 +26,9 @@ The `demo-service` folder holds a small service that can be broken on purpose. I
 
 1. The backend checks the demo service every 30 seconds.
 2. If it finds a problem, it creates an incident. The same problem never gets a second incident while the first is unresolved.
-3. For a small problem, it runs the fix and checks the service again. If the service is healthy, the incident is resolved.
+3. For a small problem, it runs the fix, waits 3 seconds and checks the service again. If the service is healthy, the incident is resolved.
 4. After 2 failed fixes, the incident becomes critical and is left for a person.
+5. When a person repairs the service, the next check sees that the problem is gone and resolves the incident.
 
 | Problem | Severity | What happens |
 | --- | --- | --- |
@@ -115,7 +117,7 @@ A request passes through these folders in `server/src`, in this order:
 | Method | URL | What it does |
 | --- | --- | --- |
 | GET | `/api/health` | Check the server and database |
-| GET | `/api/dashboard` | Get the counts, average fix time and overdue incidents |
+| GET | `/api/dashboard` | Get the numbers and lists on the dashboard. Optional: `timeZone`, such as `Asia/Kolkata` |
 | POST | `/api/incidents` | Create an incident |
 | GET | `/api/incidents` | List incidents. Optional: `search`, `severity`, `status`, `page`, `limit` |
 | GET | `/api/incidents/:id` | Get one incident and its timeline |
@@ -123,7 +125,7 @@ A request passes through these folders in `server/src`, in this order:
 | PATCH | `/api/incidents/:id/status` | Change the status |
 | POST | `/api/incidents/:id/notes` | Add a note to the timeline. Body: `message`, 1 to 500 characters |
 | DELETE | `/api/incidents/:id` | Delete an incident and its timeline |
-| GET | `/api/demo-service` | Get the last health check and the latest automatic incidents |
+| GET | `/api/demo-service` | Get the live state of the demo service, the last health check and the latest automatic incidents |
 | POST | `/api/demo-service/check` | Run a health check now |
 | POST | `/api/demo-service/break` | Break the demo service. Body: `problem` (`cache_full`, `cache_stuck` or `database_down`) |
 | POST | `/api/demo-service/repair` | Repair the demo service |

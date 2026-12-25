@@ -28,11 +28,16 @@ function buildIncident(overrides) {
 
 test('an empty dashboard has zero counts and no average', async () => {
   const { body } = await request(app).get('/api/dashboard').expect(200);
+  assert.equal(body.reportedPerDay.length, 7);
+  assert.ok(body.reportedPerDay.every((day) => day.count === 0));
+  delete body.reportedPerDay;
   assert.deepEqual(body, {
     statusCounts: { open: 0, investigating: 0, resolved: 0 },
     unresolvedBySeverity: { small: 0, medium: 0, critical: 0 },
     averageFixTimeMs: null,
+    fixedAutomatically: 0,
     overdueIncidents: [],
+    latestIncidents: [],
   });
 });
 
@@ -50,6 +55,32 @@ test('counts incidents and averages the fix time', async () => {
   assert.deepEqual(body.statusCounts, { open: 1, investigating: 1, resolved: 2 });
   assert.deepEqual(body.unresolvedBySeverity, { small: 1, medium: 1, critical: 0 });
   assert.equal(body.averageFixTimeMs, 2 * HOUR);
+});
+
+test('counts reports per day in the time zone of the user', async () => {
+  await Incident.create([
+    buildIncident(),
+    buildIncident(),
+    buildIncident({ createdAt: new Date(Date.now() - 48 * HOUR) }),
+    buildIncident({ createdAt: new Date(Date.now() - 240 * HOUR) }),
+  ]);
+
+  for (const timeZone of ['Asia/Kolkata', 'America/New_York']) {
+    const { body } = await request(app).get('/api/dashboard').query({ timeZone }).expect(200);
+    assert.deepEqual(body.reportedPerDay.map((day) => day.count), [0, 0, 0, 0, 1, 0, 2]);
+  }
+  await request(app).get('/api/dashboard?timeZone=Mars/Base').expect(400);
+});
+
+test('counts only incidents that the app fixed by itself', async () => {
+  const resolved = { status: 'resolved', resolvedAt: new Date() };
+  await Incident.create([
+    buildIncident({ ...resolved, source: 'auto' }),
+    buildIncident({ ...resolved, source: 'auto', severity: 'critical' }),
+    buildIncident(resolved),
+  ]);
+  const { body } = await request(app).get('/api/dashboard').expect(200);
+  assert.equal(body.fixedAutomatically, 1);
 });
 
 test('only old, unresolved critical incidents are overdue', async () => {

@@ -1,3 +1,5 @@
+import { setTimeout as wait } from 'node:timers/promises';
+import { env } from '../config/env.js';
 import {
   CHECK_INTERVAL_MS,
   DEMO_SERVICE_NAME,
@@ -6,18 +8,23 @@ import {
   PROBLEMS,
 } from '../constants/healthCheck.js';
 import { Incident } from '../models/Incident.js';
-import { findProblem, sendCommand } from './demoServiceClient.js';
+import { IncidentEvent } from '../models/IncidentEvent.js';
+import { findProblem, getParts, sendCommand } from './demoServiceClient.js';
 import { addEvent, changeStatus, createIncident } from './incidentService.js';
 
 const MAX_INCIDENTS_SHOWN = 5;
 
 let lastCheck = { problem: null, checkedAt: null };
+let nextCheckAt = null;
+let fixing = false;
 let missedChecks = 0;
 let currentCheck = null;
 
 export function startHealthChecks() {
-  const check = () =>
+  const check = () => {
+    nextCheckAt = Date.now() + CHECK_INTERVAL_MS;
     runHealthCheck().catch((error) => console.error('Health check failed:', error));
+  };
   check();
   return setInterval(check, CHECK_INTERVAL_MS);
 }
@@ -32,10 +39,16 @@ export function runHealthCheck() {
 }
 
 export async function getServiceHealth() {
-  const recentIncidents = await Incident.find({ source: 'auto' })
-    .sort({ createdAt: -1 })
-    .limit(MAX_INCIDENTS_SHOWN);
-  return { lastCheck, recentIncidents };
+  const [parts, recentIncidents] = await Promise.all([
+    getParts(),
+    Incident.find({ source: 'auto' }).sort({ createdAt: -1 }).limit(MAX_INCIDENTS_SHOWN),
+  ]);
+  const latestEvents = recentIncidents.length
+    ? await IncidentEvent.find({ incidentId: recentIncidents[0]._id }).sort({ createdAt: 1, _id: 1 })
+    : [];
+  const secondsToNextCheck = Math.max(0, Math.ceil((nextCheckAt - Date.now()) / 1000));
+
+  return { lastCheck, secondsToNextCheck, parts, fixing, recentIncidents, latestEvents };
 }
 
 async function checkDemoService() {
@@ -44,8 +57,23 @@ async function checkDemoService() {
   missedChecks = problem === 'unreachable' ? missedChecks + 1 : 0;
   const waitForNextCheck = problem === 'unreachable' && missedChecks < MISSED_CHECKS_LIMIT;
 
-  if (problem && !waitForNextCheck) {
-    await handleProblem(problem);
+  if (waitForNextCheck) return;
+  if (problem !== 'unreachable') await resolveGoneProblems(problem);
+  if (problem) await handleProblem(problem);
+}
+
+// Resolves incidents whose problem no longer exists, for example after a person repaired it.
+async function resolveGoneProblems(currentProblem) {
+  const incidents = await Incident.find({
+    source: 'auto',
+    status: { $ne: 'resolved' },
+    problem: { $ne: currentProblem },
+  });
+
+  for (const incident of incidents) {
+    await addEvent(incident._id, 'auto_fix', 'The health check no longer finds this problem');
+    if (incident.status === 'open') await changeStatus(incident._id, 'investigating');
+    await changeStatus(incident._id, 'resolved');
   }
 }
 
@@ -65,7 +93,12 @@ async function handleProblem(problem) {
 
   // An incident that is already critical has been left for a person.
   if (fix && incident.severity !== 'critical') {
-    await tryToFix(incident, fix);
+    fixing = true;
+    try {
+      await tryToFix(incident, fix);
+    } finally {
+      fixing = false;
+    }
   }
 }
 
@@ -103,5 +136,6 @@ async function applyFix(fix) {
   } catch {
     return false;
   }
+  await wait(env.fixWaitMs);
   return (await saveCheckResult()) === null;
 }

@@ -1,5 +1,11 @@
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
+const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' });
+
+export function formatTime(value) {
+  return timeFormat.format(new Date(value));
+}
+
 export function formatDate(value) {
   return dateFormat.format(new Date(value));
 }

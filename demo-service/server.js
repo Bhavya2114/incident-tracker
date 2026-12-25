@@ -21,9 +21,26 @@ function findProblem() {
 const app = express();
 app.use(express.json());
 
+// The website depends on the other two parts, so it is affected when one of them breaks.
+function describeParts() {
+  let website = 'ok';
+  if (state.databaseDown) website = 'down';
+  else if (state.cacheFull) website = 'slow';
+
+  return {
+    website: { status: website },
+    cache: state.cacheFull
+      ? { status: 'full', usedPercent: 100 }
+      : { status: 'ok', usedPercent: 40 },
+    database: { status: state.databaseDown ? 'down' : 'ok' },
+  };
+}
+
 app.get('/health', (req, res) => {
   const problem = findProblem();
-  res.status(problem ? 503 : 200).json({ healthy: !problem, problem });
+  res
+    .status(problem ? 503 : 200)
+    .json({ healthy: !problem, problem, parts: describeParts() });
 });
 
 app.post('/break', (req, res) => {

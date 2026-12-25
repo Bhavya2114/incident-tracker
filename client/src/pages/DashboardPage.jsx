@@ -1,21 +1,26 @@
 import { Link } from 'react-router';
 import Badge from '../components/Badge.jsx';
+import DailyChart from '../components/DailyChart.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import IncidentTable from '../components/IncidentTable.jsx';
 import { useFetch } from '../hooks/useFetch.js';
 import { formatDuration } from '../utils/format.js';
 
+// The server groups incidents by day, so it needs to know the user's time zone.
+const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 export default function DashboardPage() {
-  const { data, error, reload } = useFetch('/dashboard');
+  const { data, error, reload } = useFetch(`/dashboard?timeZone=${encodeURIComponent(TIME_ZONE)}`);
 
   if (error) return <ErrorMessage error={error} onRetry={reload} />;
   if (!data) return <p>Loading…</p>;
 
-  const { statusCounts, unresolvedBySeverity, averageFixTimeMs, overdueIncidents } = data;
+  const { statusCounts, unresolvedBySeverity, averageFixTimeMs, fixedAutomatically } = data;
   const stats = [
     { label: 'Open', value: statusCounts.open },
     { label: 'Investigating', value: statusCounts.investigating },
     { label: 'Resolved', value: statusCounts.resolved },
+    { label: 'Fixed automatically', value: fixedAutomatically },
     {
       label: 'Average time to fix',
       value: averageFixTimeMs === null ? '–' : formatDuration(averageFixTimeMs),
@@ -35,29 +40,60 @@ export default function DashboardPage() {
         ))}
       </dl>
 
-      <section className="card">
-        <h2>Unresolved by severity</h2>
-        <ul className="severity-list">
-          {['critical', 'medium', 'small'].map((severity) => (
-            <li key={severity}>
-              <Badge value={severity} /> <strong>{unresolvedBySeverity[severity]}</strong>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="columns">
+        <section className="card">
+          <h2>Incidents reported in the last 7 days</h2>
+          <DailyChart days={data.reportedPerDay} />
+        </section>
+        <section className="card">
+          <h2>Unresolved by severity</h2>
+          <SeverityBars counts={unresolvedBySeverity} />
+        </section>
+      </div>
 
-      <section className="card">
+      <section>
         <h2>Overdue critical incidents</h2>
-        {overdueIncidents.length > 0 ? (
-          <IncidentTable incidents={overdueIncidents} />
+        {data.overdueIncidents.length > 0 ? (
+          <IncidentTable incidents={data.overdueIncidents} />
         ) : (
-          <p className="muted">
+          <p className="card muted">
             None. A critical incident is overdue when it is not resolved within an hour.
           </p>
         )}
       </section>
 
-      <Link to="/incidents">See all incidents</Link>
+      <section>
+        <h2>Latest incidents</h2>
+        {data.latestIncidents.length > 0 ? (
+          <IncidentTable incidents={data.latestIncidents} />
+        ) : (
+          <p className="card muted">
+            No incidents yet. Report one, or break the demo service on the{' '}
+            <Link to="/service-health">Service health</Link> page.
+          </p>
+        )}
+      </section>
     </>
+  );
+}
+
+function SeverityBars({ counts }) {
+  const highest = Math.max(...Object.values(counts), 1);
+
+  return (
+    <ul className="severity-bars">
+      {['critical', 'medium', 'small'].map((severity) => (
+        <li key={severity}>
+          <Badge value={severity} />
+          <div className="meter">
+            <div
+              className={`meter-fill meter-${severity}`}
+              style={{ width: `${(counts[severity] / highest) * 100}%` }}
+            />
+          </div>
+          <strong>{counts[severity]}</strong>
+        </li>
+      ))}
+    </ul>
   );
 }

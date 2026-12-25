@@ -4,6 +4,7 @@ import { env } from './config/env.js';
 import { getDashboard } from './controllers/dashboardController.js';
 import { getHealth } from './controllers/healthController.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
+import { validateTimeZone } from './middleware/validateRequest.js';
 import demoServiceRoutes from './routes/demoServiceRoutes.js';
 import incidentRoutes from './routes/incidentRoutes.js';
 
@@ -14,7 +15,7 @@ app.use(cors({ origin: env.clientUrl }));
 app.use(express.json());
 
 app.get('/api/health', getHealth);
-app.get('/api/dashboard', getDashboard);
+app.get('/api/dashboard', validateTimeZone, getDashboard);
 app.use('/api/incidents', incidentRoutes);
 app.use('/api/demo-service', demoServiceRoutes);
 

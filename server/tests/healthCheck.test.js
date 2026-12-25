@@ -46,6 +46,7 @@ after(async () => {
 
 beforeEach(async () => {
   env.demoServiceUrl = `http://localhost:${fakeService.address().port}`;
+  env.fixWaitMs = 0;
   problem = null;
   fixWorks = true;
   fixCalls = 0;
@@ -84,6 +85,21 @@ test('makes the incident critical after 2 failed fixes, then leaves it alone', a
   assert.equal(incidents[0].severity, 'critical');
   assert.equal(incidents[0].status, 'investigating');
   assert.equal(fixCalls, 2);
+});
+
+test('resolves the incident when the problem is gone, and can fix the next one', async () => {
+  problem = 'cache_full';
+  fixWorks = false;
+  await runHealthCheck();
+  problem = null;
+  await runHealthCheck();
+  assert.equal(await Incident.countDocuments({ status: 'resolved', severity: 'critical' }), 1);
+
+  problem = 'cache_full';
+  fixWorks = true;
+  await runHealthCheck();
+  assert.equal(await Incident.countDocuments({ status: 'resolved', severity: 'small' }), 1);
+  assert.equal(await Incident.countDocuments(), 2);
 });
 
 test('never tries to fix a critical problem', async () => {
