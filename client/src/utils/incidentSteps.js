@@ -29,7 +29,7 @@ export function getIncidentSteps(incident, events) {
 
   steps.push({ name: 'fixed', label: 'Fixed', state: resolved ? 'done' : 'waiting', time: resolvedAt });
 
-  // A person can repair the service by hand, so some steps may never happen.
+  // The service can recover without a fix, for example after a restart, so some steps may never happen.
   if (resolved) return steps.filter((step) => step.state !== 'waiting');
 
   const current = steps.find((step) => step.state === 'waiting');

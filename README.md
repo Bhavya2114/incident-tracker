@@ -66,7 +66,7 @@ In `server/src`, a request goes through `routes` → `middleware` (checks the in
 | POST | `/api/incidents/:id/ai-suggestion/approve` | Run the suggested fix |
 | POST | `/api/incidents/:id/ai-report` | Write a report with AI |
 | GET | `/api/demo-service` | Get the live state of the demo service |
-| POST | `/api/demo-service/check`, `/break`, `/repair` | Check, break or repair it |
+| POST | `/api/demo-service/check`, `/break`, `/repair` | Check, break or repair it. The app has no repair button: `/repair` only resets the demo |
 | GET | `/api/messages` | List messages to engineers |
 | PATCH | `/api/messages/:id/read` | Mark a message as read |
 

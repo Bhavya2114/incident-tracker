@@ -7,7 +7,3 @@ export function checkNow() {
 export function breakService(problem) {
   return request('/demo-service/break', { method: 'POST', body: { problem } });
 }
-
-export function repairService() {
-  return request('/demo-service/repair', { method: 'POST' });
-}

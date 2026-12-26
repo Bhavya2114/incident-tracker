@@ -1,4 +1,4 @@
-import { breakService, checkNow, repairService } from '../api/demoService.js';
+import { breakService, checkNow } from '../api/demoService.js';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import IncidentProgress from '../components/IncidentProgress.jsx';
 import IncidentTable from '../components/IncidentTable.jsx';
@@ -54,9 +54,6 @@ export default function ServiceHealthPage() {
             Check now
           </button>
         )}
-        <button type="button" className="button" disabled={busy} onClick={() => run(repairService)}>
-          Repair by hand
-        </button>
       </StatusBanner>
 
       {currentIncident && <IncidentProgress incident={currentIncident} events={currentEvents} />}
