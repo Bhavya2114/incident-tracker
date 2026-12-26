@@ -13,6 +13,8 @@ export const EVENT_TYPES = [
   'auto_fix',
   'ai_suggestion',
   'ai_fix',
+  'ai_report',
+  'repaired',
 ];
 
 export const SUGGESTION_STATUSES = ['pending', 'running', 'worked', 'failed'];

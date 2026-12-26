@@ -27,3 +27,7 @@ export function askAi(id) {
 export function approveSuggestion(id) {
   return request(`/incidents/${id}/ai-suggestion/approve`, { method: 'POST' });
 }
+
+export function writeReport(id) {
+  return request(`/incidents/${id}/ai-report`, { method: 'POST' });
+}

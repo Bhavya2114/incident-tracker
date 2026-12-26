@@ -1,3 +1,4 @@
+import { CircleCheck, FolderOpen, Search, Timer, Wrench } from 'lucide-react';
 import { Link } from 'react-router';
 import Badge from '../components/Badge.jsx';
 import DailyChart from '../components/DailyChart.jsx';
@@ -9,21 +10,33 @@ import { formatDuration } from '../utils/format.js';
 // The server groups incidents by day, so it needs to know the user's time zone.
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+const REFRESH_INTERVAL_MS = 5000;
+
 export default function DashboardPage() {
-  const { data, error, reload } = useFetch(`/dashboard?timeZone=${encodeURIComponent(TIME_ZONE)}`);
+  const { data, error, reload } = useFetch(
+    `/dashboard?timeZone=${encodeURIComponent(TIME_ZONE)}`,
+    { refreshEvery: REFRESH_INTERVAL_MS },
+  );
 
   if (error) return <ErrorMessage error={error} onRetry={reload} />;
   if (!data) return <p>Loading…</p>;
 
   const { statusCounts, unresolvedBySeverity, averageFixTimeMs, fixedAutomatically } = data;
   const stats = [
-    { label: 'Open', value: statusCounts.open },
-    { label: 'Investigating', value: statusCounts.investigating },
-    { label: 'Resolved', value: statusCounts.resolved },
-    { label: 'Fixed automatically', value: fixedAutomatically },
+    { label: 'Open', value: statusCounts.open, Icon: FolderOpen, tone: 'info' },
+    {
+      label: 'Investigating',
+      value: statusCounts.investigating,
+      Icon: Search,
+      tone: 'warning',
+    },
+    { label: 'Resolved', value: statusCounts.resolved, Icon: CircleCheck, tone: 'ok' },
+    { label: 'Fixed automatically', value: fixedAutomatically, Icon: Wrench, tone: 'info' },
     {
       label: 'Average time to fix',
       value: averageFixTimeMs === null ? '–' : formatDuration(averageFixTimeMs),
+      Icon: Timer,
+      tone: 'info',
     },
   ];
 
@@ -32,9 +45,14 @@ export default function DashboardPage() {
       <h1>Dashboard</h1>
 
       <dl className="stats">
-        {stats.map(({ label, value }) => (
+        {stats.map(({ label, value, Icon, tone }) => (
           <div key={label} className="card stat">
-            <dt>{label}</dt>
+            <dt>
+              <span className={`stat-icon stat-${tone}`}>
+                <Icon size={18} aria-hidden="true" />
+              </span>
+              {label}
+            </dt>
             <dd>{value}</dd>
           </div>
         ))}
@@ -87,7 +105,7 @@ function SeverityBars({ counts }) {
           <Badge value={severity} />
           <div className="meter">
             <div
-              className={`meter-fill meter-${severity}`}
+              className={`meter-fill fill-${severity}`}
               style={{ width: `${(counts[severity] / highest) * 100}%` }}
             />
           </div>

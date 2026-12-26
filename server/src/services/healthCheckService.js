@@ -76,16 +76,27 @@ async function applyApprovedFix(incident, fix) {
 }
 
 export async function getServiceHealth() {
-  const [parts, recentIncidents] = await Promise.all([
+  const [parts, recentIncidents, newestUnresolved] = await Promise.all([
     getParts(),
     Incident.find({ source: 'auto' }).sort({ createdAt: -1 }).limit(MAX_INCIDENTS_SHOWN),
+    Incident.findOne({ source: 'auto', status: { $ne: 'resolved' } }).sort({ createdAt: -1 }),
   ]);
-  const latestEvents = recentIncidents.length
-    ? await IncidentEvent.find({ incidentId: recentIncidents[0]._id }).sort({ createdAt: 1, _id: 1 })
+  // The page follows a problem that still exists. If there is none, it shows the last one.
+  const currentIncident = newestUnresolved ?? recentIncidents[0] ?? null;
+  const currentEvents = currentIncident
+    ? await IncidentEvent.find({ incidentId: currentIncident._id }).sort({ createdAt: 1, _id: 1 })
     : [];
   const secondsToNextCheck = Math.max(0, Math.ceil((nextCheckAt - Date.now()) / 1000));
 
-  return { lastCheck, secondsToNextCheck, parts, fixing, recentIncidents, latestEvents };
+  return {
+    lastCheck,
+    secondsToNextCheck,
+    parts,
+    fixing,
+    recentIncidents,
+    currentIncident,
+    currentEvents,
+  };
 }
 
 async function checkDemoService() {
@@ -112,7 +123,7 @@ async function resolveGoneProblems(currentProblems) {
   });
 
   for (const incident of incidents) {
-    await addEvent(incident._id, 'auto_fix', 'The health check no longer finds this problem');
+    await addEvent(incident._id, 'repaired', 'The health check no longer finds this problem');
     await resolveIncident(incident._id);
   }
 }

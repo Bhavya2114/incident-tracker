@@ -29,7 +29,7 @@ function buildIncident(overrides) {
 test('an empty dashboard has zero counts and no average', async () => {
   const { body } = await request(app).get('/api/dashboard').expect(200);
   assert.equal(body.reportedPerDay.length, 7);
-  assert.ok(body.reportedPerDay.every((day) => day.count === 0));
+  assert.ok(body.reportedPerDay.every((day) => day.small + day.medium + day.critical === 0));
   delete body.reportedPerDay;
   assert.deepEqual(body, {
     statusCounts: { open: 0, investigating: 0, resolved: 0 },
@@ -67,7 +67,7 @@ test('counts reports per day in the time zone of the user', async () => {
 
   for (const timeZone of ['Asia/Kolkata', 'America/New_York']) {
     const { body } = await request(app).get('/api/dashboard').query({ timeZone }).expect(200);
-    assert.deepEqual(body.reportedPerDay.map((day) => day.count), [0, 0, 0, 0, 1, 0, 2]);
+    assert.deepEqual(body.reportedPerDay.map((day) => day.small + day.medium + day.critical), [0, 0, 0, 0, 1, 0, 2]);
   }
   await request(app).get('/api/dashboard?timeZone=Mars/Base').expect(400);
 });

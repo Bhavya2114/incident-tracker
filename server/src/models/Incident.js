@@ -19,6 +19,17 @@ const suggestionSchema = new mongoose.Schema(
   { _id: false },
 );
 
+// Written by the AI after the incident is resolved.
+const reportSchema = new mongoose.Schema(
+  {
+    summary: { type: String, required: true },
+    cause: { type: String, required: true },
+    resolution: { type: String, required: true },
+    prevention: { type: [String], required: true },
+  },
+  { _id: false },
+);
+
 const incidentSchema = new mongoose.Schema(
   {
     title: {
@@ -53,6 +64,7 @@ const incidentSchema = new mongoose.Schema(
     // Set only by health checks, to recognise a problem that already has an incident.
     problem: { type: String },
     aiSuggestion: { type: suggestionSchema },
+    aiReport: { type: reportSchema },
     assignee: {
       type: String,
       trim: true,

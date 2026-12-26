@@ -145,6 +145,30 @@ test('rejects answers that are not in the agreed format', async () => {
   assert.equal(incident.aiSuggestion, undefined);
 });
 
+test('writes a report only after the incident is resolved', async () => {
+  const report = {
+    summary: 'The shop could not show products.',
+    cause: 'The database connection was lost.',
+    resolution: 'An engineer reconnected the database.',
+    prevention: ['Reconnect automatically', 'Alert sooner'],
+  };
+  await breakDatabase();
+  const { _id } = await Incident.findOne();
+  const url = `/api/incidents/${_id}/ai-report`;
+  answerWith(report);
+  await request(app).post(url).expect(409);
+
+  problems = [];
+  await runHealthCheck();
+  const { body } = await request(app).post(url).expect(200);
+  assert.deepEqual(body.incident.aiReport, report);
+  assert.equal(await IncidentEvent.countDocuments({ type: 'ai_report' }), 1);
+
+  answerWith({ ...report, prevention: 'not a list' });
+  await request(app).post(url).expect(502);
+  assert.equal((await Incident.findById(_id)).aiReport.summary, report.summary);
+});
+
 test('explains a missing key, a wrong key and a used-up limit', async () => {
   const url = await breakDatabase();
   const ask = async (status) => (await request(app).post(url).expect(status)).body.error.message;

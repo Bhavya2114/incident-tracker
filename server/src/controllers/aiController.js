@@ -1,9 +1,13 @@
-import * as aiFixService from '../services/aiFixService.js';
+import * as aiService from '../services/aiService.js';
 
 export async function askAi(req, res) {
-  res.json({ incident: await aiFixService.askAi(req.params.id) });
+  res.json({ incident: await aiService.askAi(req.params.id) });
 }
 
 export async function approveSuggestion(req, res) {
-  res.json({ incident: await aiFixService.approveSuggestion(req.params.id) });
+  res.json({ incident: await aiService.approveSuggestion(req.params.id) });
+}
+
+export async function writeReport(req, res) {
+  res.json({ incident: await aiService.writeReport(req.params.id) });
 }

@@ -2,7 +2,7 @@
 
 A MERN stack app for recording problems in a service (such as a website going down) and following them until they are fixed.
 
-![Dashboard](docs/screenshots/dashboard.png)
+![Dashboard](docs/screenshots/dashboard.jpg)
 
 ## Features
 
@@ -12,16 +12,16 @@ A MERN stack app for recording problems in a service (such as a website going do
 - See every change and note in a timeline
 - See open work, average time to fix, incidents per day and overdue critical incidents on a dashboard
 - Watch the demo service break and recover live, including what its customers would see
+- Follow each step of an incident as it happens, with a timer that stops when it is fixed
 - Check a demo service every 30 seconds, report its problems and fix small ones automatically
 - Message an engineer about bigger problems, and let them ask AI for the cause and a fix
+- Let AI write a short report after an incident is resolved: what broke, why, and how to prevent it
 
 | Incident list | Incident details |
 | --- | --- |
-| ![Incident list](docs/screenshots/incidents.png) | ![Incident details](docs/screenshots/incident-details.png) |
+| ![Incident list](docs/screenshots/incidents.jpg) | ![Incident details](docs/screenshots/incident-details.jpg) |
 
-![Service health](docs/screenshots/service-health.png)
-
-![AI suggests a fix for a critical incident](docs/screenshots/ai-help.jpg)
+![Service health](docs/screenshots/service-health.jpg)
 
 ## How automatic fixes work
 
@@ -48,6 +48,7 @@ Fixes come from a fixed list in `server/src/constants/healthCheck.js`. Users can
 2. The engineer opens the incident and clicks **Ask AI**. The backend sends the incident, its timeline and the state of the service to an AI model through [OpenRouter](https://openrouter.ai).
 3. The AI answers with the likely cause and one fix from the fixed list. The backend checks the answer and rejects anything that is not in the list.
 4. Nothing runs until the engineer clicks **Approve and run the fix**. Then the app runs it, checks the service, and resolves the incident if the problem is gone.
+5. After the incident is resolved, the engineer can click **Write report with AI**. The report uses the incident and its timeline.
 
 This needs a free OpenRouter key in `AI_API_KEY` in `server/.env`. Everything else works without it. The engineers' names are in `server/src/constants/engineers.js`.
 
@@ -55,7 +56,7 @@ This needs a free OpenRouter key in `AI_API_KEY` in `server/.env`. Everything el
 
 - **MongoDB** with Mongoose
 - **Express.js** 5
-- **React.js** 19 with React Router and Vite
+- **React.js** 19 with React Router, Vite and Lucide icons
 - **Node.js** 22 or newer
 
 ## Run the backend
@@ -110,7 +111,7 @@ Open http://localhost:5173. To use a backend at another address, copy `client/.e
 | `components` | Parts shared by the pages, such as the form and table |
 | `hooks` | Loading data and running actions, with their error states |
 | `api` | All calls to the backend |
-| `utils` | Formatting dates and durations |
+| `utils` | Formatting dates and durations, and working out the steps of an incident |
 
 ## Backend structure
 
@@ -140,6 +141,7 @@ A request passes through these folders in `server/src`, in this order:
 | POST | `/api/incidents/:id/notes` | Add a note to the timeline. Body: `message`, 1 to 500 characters |
 | POST | `/api/incidents/:id/ai-suggestion` | Ask AI for the cause and a fix |
 | POST | `/api/incidents/:id/ai-suggestion/approve` | Run the suggested fix |
+| POST | `/api/incidents/:id/ai-report` | Let AI write a report about a resolved incident |
 | DELETE | `/api/incidents/:id` | Delete an incident and its timeline |
 | GET | `/api/demo-service` | Get the live state of the demo service, the last health check and the latest automatic incidents |
 | POST | `/api/demo-service/check` | Run a health check now |
@@ -171,6 +173,7 @@ I first tried the Code0 VS Code extension. It planned the notes API ([plan](docs
 | React frontend | Claude built the pages, form and dashboard | The full flow in a browser. This showed that the critical label was hard to see on overdue rows, which was then fixed |
 | Automatic fixes | Claude built the demo service, health checks and fix rules | Automated tests, and breaking the service in each of the 3 ways in a browser |
 | AI help for engineers | Claude built the messages, the AI request and the approval step | Automated tests with a stand-in AI, including wrong answers, a wrong key and two approvals at the same time. Also tried with a real AI model on a database failure and a jammed cache |
+| Dark design, live progress and AI report | Claude built the new look, the step view and the report | Automated tests for the report. The steps were checked in a browser for a fixed, a failed and an approved fix, and the report with a real AI model |
 | Filters | Claude added the severity and status filters | In a browser, together with search, page changes and the back button |
 
 ## Known limitations

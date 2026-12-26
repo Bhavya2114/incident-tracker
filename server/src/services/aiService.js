@@ -1,7 +1,7 @@
 import { FIXES } from '../constants/healthCheck.js';
 import { Incident } from '../models/Incident.js';
 import { AppError } from '../utils/AppError.js';
-import { askForSuggestion } from './aiClient.js';
+import { askForReport, askForSuggestion } from './aiClient.js';
 import { getParts } from './demoServiceClient.js';
 import { runApprovedFix } from './healthCheckService.js';
 import { addEvent, findIncident, getIncidentWithEvents } from './incidentService.js';
@@ -28,6 +28,19 @@ export async function askAi(id) {
 
   await addEvent(id, 'ai_suggestion', `AI suggested: ${fixLabel ?? 'no suitable fix'}`);
   return updated;
+}
+
+// Asks the AI to write a short report about a resolved incident, and saves it.
+export async function writeReport(id) {
+  const { incident, events } = await getIncidentWithEvents(id);
+  if (incident.status !== 'resolved') {
+    throw new AppError(409, 'A report can be written only after the incident is resolved');
+  }
+
+  incident.aiReport = await askForReport({ incident, events });
+  await incident.save();
+  await addEvent(id, 'ai_report', 'AI wrote the incident report');
+  return incident;
 }
 
 // Runs the suggested fix. This is the only way an AI suggestion can reach the service.

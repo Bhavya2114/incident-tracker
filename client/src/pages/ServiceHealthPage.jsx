@@ -1,5 +1,6 @@
 import { breakService, checkNow, repairService } from '../api/demoService.js';
 import ErrorMessage from '../components/ErrorMessage.jsx';
+import IncidentProgress from '../components/IncidentProgress.jsx';
 import IncidentTable from '../components/IncidentTable.jsx';
 import LiveActivity from '../components/LiveActivity.jsx';
 import ServiceMap from '../components/ServiceMap.jsx';
@@ -39,7 +40,7 @@ export default function ServiceHealthPage() {
   if (error) return <ErrorMessage error={error} onRetry={reload} />;
   if (!data) return <p>Loading…</p>;
 
-  const { parts, fixing, secondsToNextCheck, recentIncidents, latestEvents } = data;
+  const { parts, fixing, secondsToNextCheck, recentIncidents, currentIncident, currentEvents } = data;
 
   return (
     <>
@@ -54,6 +55,8 @@ export default function ServiceHealthPage() {
           Repair by hand
         </button>
       </StatusBanner>
+
+      {currentIncident && <IncidentProgress incident={currentIncident} events={currentEvents} />}
 
       <div className="columns">
         <section className="card">
@@ -87,7 +90,7 @@ export default function ServiceHealthPage() {
         </section>
         <section className="card">
           <h2>What the app is doing</h2>
-          <LiveActivity incident={recentIncidents[0]} events={latestEvents} fixing={fixing} />
+          <LiveActivity incident={currentIncident} events={currentEvents} fixing={fixing} />
         </section>
       </div>
 
@@ -105,6 +108,7 @@ function StatusBanner({ parts, fixing, secondsToNextCheck, children }) {
   const { tone, text } = describeStatus(parts, fixing);
   return (
     <div className={`banner banner-${tone}`}>
+      <span className="banner-dot" aria-hidden="true" />
       <div role="status">
         <strong>{text}</strong>
       </div>

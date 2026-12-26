@@ -10,10 +10,19 @@ export function formatDate(value) {
   return dateFormat.format(new Date(value));
 }
 
-// Example: 8100000 becomes "2 h 15 min".
+// Example: 65000 becomes "01:05".
+export function formatClock(milliseconds) {
+  const totalSeconds = Math.floor(milliseconds / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const parts = [minutes, totalSeconds % 60].map((part) => String(part).padStart(2, '0'));
+  return hours > 0 ? `${hours}:${parts.join(':')}` : parts.join(':');
+}
+
+// Examples: 8100000 becomes "2 h 15 min" and 12000 becomes "12 s".
 export function formatDuration(milliseconds) {
+  if (milliseconds < 60000) return `${Math.round(milliseconds / 1000)} s`;
   const totalMinutes = Math.round(milliseconds / 60000);
-  if (totalMinutes < 1) return 'Under 1 min';
 
   const days = Math.floor(totalMinutes / 1440);
   const hours = Math.floor((totalMinutes % 1440) / 60);

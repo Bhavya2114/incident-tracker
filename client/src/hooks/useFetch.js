@@ -5,16 +5,18 @@ import { request } from '../api/client.js';
 // With "refreshEvery" (in milliseconds), it also keeps the data up to date.
 // The old data stays on screen until the new data arrives.
 export function useFetch(path, { refreshEvery } = {}) {
-  const [result, setResult] = useState({ data: null, error: null });
+  const [result, setResult] = useState({ path, data: null, error: null });
   const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
 
     request(path, { signal: controller.signal })
-      .then((data) => setResult({ data, error: null }))
+      .then((data) => setResult({ path, data, error: null }))
       .catch((error) => {
-        if (!controller.signal.aborted) setResult({ data: null, error });
+        if (controller.signal.aborted) return;
+        // A failed refresh keeps the data, but data of another path would be wrong.
+        setResult((old) => ({ path, data: old.path === path ? old.data : null, error }));
       });
 
     // Cancels an old request, so a slow response cannot replace a newer one.
@@ -23,11 +25,13 @@ export function useFetch(path, { refreshEvery } = {}) {
 
   const reload = useCallback(() => setReloadCount((count) => count + 1), []);
 
+  // Starts counting only after an answer arrives, so a slow server is never asked twice at once.
   useEffect(() => {
-    if (!refreshEvery) return undefined;
-    const timer = setInterval(reload, refreshEvery);
-    return () => clearInterval(timer);
-  }, [refreshEvery, reload]);
+    const waitingForFirstAnswer = !result.data && !result.error;
+    if (!refreshEvery || waitingForFirstAnswer) return undefined;
+    const timer = setTimeout(reload, refreshEvery);
+    return () => clearTimeout(timer);
+  }, [result, refreshEvery, reload]);
 
-  return { ...result, reload };
+  return { data: result.data, error: result.error, reload };
 }

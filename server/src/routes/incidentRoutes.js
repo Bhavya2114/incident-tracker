@@ -23,6 +23,7 @@ router.patch('/:id/status', allowFields('status'), validateStatus, incidentContr
 router.post('/:id/notes', allowFields('message'), validateNote, incidentController.addNote);
 router.post('/:id/ai-suggestion', aiController.askAi);
 router.post('/:id/ai-suggestion/approve', aiController.approveSuggestion);
+router.post('/:id/ai-report', aiController.writeReport);
 router.delete('/:id', incidentController.deleteIncident);
 
 export default router;

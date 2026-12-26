@@ -1,3 +1,4 @@
+import { Sparkles } from 'lucide-react';
 import { approveSuggestion, askAi } from '../api/incidents.js';
 import { useAction } from '../hooks/useAction.js';
 import { capitalize } from '../utils/format.js';
@@ -31,7 +32,9 @@ export default function AiHelp({ incident, onChange }) {
 
   return (
     <section className="card">
-      <h2>AI help</h2>
+      <h2>
+        <Sparkles size={18} aria-hidden="true" /> AI help
+      </h2>
       <ErrorMessage error={askAction.error ?? approveAction.error} />
 
       {suggestion ? (

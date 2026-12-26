@@ -52,25 +52,31 @@ async function countBy(field, values, filter = {}) {
   return Object.fromEntries(values.map((value) => [value, counts.get(value) ?? 0]));
 }
 
-// Counts new incidents for each of the last 7 days, including days with none.
+// Counts new incidents of each severity for the last 7 days, including days with none.
+// Example of one day: { date: '2026-12-26', small: 2, medium: 0, critical: 1 }
 async function countPerDay(timeZone) {
   const now = Date.now();
   const rows = await Incident.aggregate([
     { $match: { createdAt: { $gte: new Date(now - DAYS_SHOWN * DAY_MS) } } },
     {
       $group: {
-        _id: { $dateToString: { date: '$createdAt', format: '%Y-%m-%d', timezone: timeZone } },
+        _id: {
+          date: { $dateToString: { date: '$createdAt', format: '%Y-%m-%d', timezone: timeZone } },
+          severity: '$severity',
+        },
         count: { $sum: 1 },
       },
     },
   ]);
-  const counts = new Map(rows.map((row) => [row._id, row.count]));
+  const getCount = (date, severity) =>
+    rows.find((row) => row._id.date === date && row._id.severity === severity)?.count ?? 0;
 
   // The Canadian date format is year-month-day, the same as the format above.
   const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone });
   return Array.from({ length: DAYS_SHOWN }, (_, index) => {
     const date = dayFormat.format(now - (DAYS_SHOWN - 1 - index) * DAY_MS);
-    return { date, count: counts.get(date) ?? 0 };
+    const counts = SEVERITIES.map((severity) => [severity, getCount(date, severity)]);
+    return { date, ...Object.fromEntries(counts) };
   });
 }
 

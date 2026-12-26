@@ -131,6 +131,11 @@ test('handles two problems at the same time without mixing them up', async () =>
   assert.equal(cache.status, 'resolved');
   assert.equal(cache.severity, 'small');
   assert.deepEqual(problems, ['database_down']);
+
+  // The page follows the problem that still exists, not the newer one that is fixed.
+  const { body } = await request(app).get('/api/demo-service').expect(200);
+  assert.equal(body.currentIncident._id, String(database._id));
+  assert.ok(body.currentEvents.every((event) => event.incidentId === String(database._id)));
 });
 
 test('calls the engineer with the fewest unresolved incidents', async () => {

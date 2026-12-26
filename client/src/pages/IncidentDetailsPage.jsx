@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { addNote, changeStatus, deleteIncident, updateIncident } from '../api/incidents.js';
 import AiHelp from '../components/AiHelp.jsx';
+import AiReport from '../components/AiReport.jsx';
 import Badge from '../components/Badge.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import IncidentForm from '../components/IncidentForm.jsx';
+import IncidentProgress from '../components/IncidentProgress.jsx';
 import NoteForm from '../components/NoteForm.jsx';
 import Timeline from '../components/Timeline.jsx';
 import { useAction } from '../hooks/useAction.js';
@@ -17,11 +19,16 @@ const NEXT_STEP = {
   investigating: { status: 'resolved', label: 'Mark as resolved' },
 };
 
+const REFRESH_INTERVAL_MS = 2000;
+
 export default function IncidentDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
-  const { data, error, reload } = useFetch(`/incidents/${id}`);
+  const { data, error, reload } = useFetch(`/incidents/${id}`, {
+    // The app and other people can change the incident, so show each step as it happens.
+    refreshEvery: editing ? undefined : REFRESH_INTERVAL_MS,
+  });
 
   const statusAction = useAction(async (status) => {
     try {
@@ -54,7 +61,8 @@ export default function IncidentDetailsPage() {
     }
   }
 
-  if (error) {
+  // A failed refresh must not remove a half-written note, so keep showing the page if possible.
+  if (error && !data) {
     return (
       <>
         <ErrorMessage error={error} onRetry={reload} />
@@ -93,7 +101,7 @@ export default function IncidentDetailsPage() {
         {incident.isOverdue && <strong className="overdue">Overdue</strong>}
       </p>
 
-      <ErrorMessage error={statusAction.error ?? deleteAction.error} />
+      <ErrorMessage error={statusAction.error ?? deleteAction.error ?? error} />
 
       <div className="actions">
         {nextStep && (
@@ -114,9 +122,12 @@ export default function IncidentDetailsPage() {
         </button>
       </div>
 
+      {incident.source === 'auto' && <IncidentProgress incident={incident} events={events} />}
+
       <div className="details">
         <div>
           {incident.source === 'auto' && <AiHelp incident={incident} onChange={reload} />}
+          {incident.status === 'resolved' && <AiReport incident={incident} onChange={reload} />}
           <section className="card">
             <h2>Details</h2>
             <p className="description">{incident.description}</p>
