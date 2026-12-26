@@ -84,12 +84,23 @@ If your computer uses the same database as an online copy, set `HEALTH_CHECKS=of
 
 ## AI development experience
 
-This project was built with AI help, mainly from **Claude** (Claude Code). I first tried the Code0 VS Code extension. It planned the notes API ([plan](docs/code0/task1-notes-api-plan.md), [prompt](docs/code0/task1-notes-api-prompt.png)), but I could not get it to work properly for building the code, so I switched to Claude.
+I used two AI tools: the Code0 VS Code extension first, and then mainly **Claude** (Claude Code).
 
-| Task | How AI helped | How it was tested |
+### How I used Code0
+
+| Task | How Code0 helped | What was verified | Outcome |
+| --- | --- | --- | --- |
+| Plan the notes API | It read the code and planned which files to change, the input rules, the test cases and the risks ([prompt](docs/code0/task1-notes-api-prompt.png), [plan](docs/code0/task1-notes-api-plan.md)) | Automated tests for note length, wrong input and missing incidents | The notes API works and follows the plan. Claude wrote the code, because I could not get Code0 to work properly for building it |
+<!-- To add a Code0 task: copy the next line, paste it above this comment, and fill it in. Add only tasks you really did in Code0.
+| Task | How Code0 helped | What I verified | Outcome |
+-->
+
+### How I used Claude
+
+| Task | How Claude helped | How it was tested |
 | --- | --- | --- |
 | Incident API | Claude wrote the models, routes, validation and status rules | Automated API tests |
-| Notes API | Code0 wrote the plan and Claude wrote the code | Automated tests, including wrong input |
+| Notes API | Claude wrote the code from Code0's plan | Automated tests, including wrong input |
 | React frontend | Claude built the pages, filters and dark design | In a browser. This showed that the critical label was hard to see on overdue rows, which was then fixed |
 | Automatic fixes | Claude built the demo service, health checks and fix rules | Automated tests, and breaking the service in 3 ways in a browser |
 | AI help and report | Claude built the messages, AI requests and approval step | Automated tests with a stand-in AI, then a real AI model |
