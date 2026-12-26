@@ -94,7 +94,7 @@ I used two AI tools: the Code0 VS Code extension first, and then mainly **Claude
 | 2 |  |  |  |  |
 | 3 |  |  |  |  |
 | 4 |  |  |  |  |
-| 5 |  |  |  |  |
+| 5 | Code review | It found three weak points: an approved fix could stay "running" after a server restart, the Service health page disappeared after one failed refresh, and editing the severity changed the "Fixed automatically" count | Each point was checked in the code. Automated tests cover the first and third, and the second was checked in a browser | All three are fixed, with Claude's help ([commit](https://github.com/Bhavya2114/incident-tracker/commit/a53d279)) |
 
 ### How I used Claude
 
