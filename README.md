@@ -120,7 +120,7 @@ The local app then shows the online demo service, and the online backend checks 
 
 ## Put it online
 
-The live app is already set up: the frontend runs on Vercel, and the backend and the demo service run on Render, all on free plans. Every push to `main` updates it.
+The live app is already set up: the frontend runs on Vercel, and the backend and the demo service run on Render, all on free plans. A push to `main` updates the frontend. After a change to `server` or `demo-service`, use **Manual Deploy** in Render.
 
 The steps below are only for putting **your own copy** online, from your own fork and accounts. Don't use them for the live app, because they would create a second set of services.
 
