@@ -88,12 +88,13 @@ I used two AI tools: the Code0 VS Code extension first, and then mainly **Claude
 
 ### How I used Code0
 
-| Task | How Code0 helped | What was verified | Outcome |
-| --- | --- | --- | --- |
-| Plan the notes API | It read the code and planned which files to change, the input rules, the test cases and the risks ([prompt](docs/code0/task1-notes-api-prompt.png), [plan](docs/code0/task1-notes-api-plan.md)) | Automated tests for note length, wrong input and missing incidents | The notes API works and follows the plan. Claude wrote the code, because I could not get Code0 to work properly for building it |
-<!-- To add a Code0 task: copy the next line, paste it above this comment, and fill it in. Add only tasks you really did in Code0.
-| Task | How Code0 helped | What I verified | Outcome |
--->
+| No. | Task | How Code0 helped | What was verified | Outcome |
+| --- | --- | --- | --- | --- |
+| 1 | Plan the notes API | It read the code and planned which files to change, the input rules, the test cases and the risks ([prompt](docs/code0/task1-notes-api-prompt.png), [plan](docs/code0/task1-notes-api-plan.md)) | Automated tests for note length, wrong input and missing incidents | The notes API works and follows the plan. Claude wrote the code, because I could not get Code0 to work properly for building it |
+| 2 |  |  |  |  |
+| 3 |  |  |  |  |
+| 4 |  |  |  |  |
+| 5 |  |  |  |  |
 
 ### How I used Claude
 
