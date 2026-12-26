@@ -22,8 +22,7 @@ export async function getDashboard(timeZone) {
     countBy('status', STATUSES),
     countBy('severity', SEVERITIES, unresolved),
     getAverageFixTime(),
-    // When an automatic fix fails, the severity becomes critical. So "small" means it worked.
-    Incident.countDocuments({ source: 'auto', severity: 'small', status: 'resolved' }),
+    Incident.countDocuments({ fixedAutomatically: true }),
     countPerDay(timeZone),
     Incident.find({ ...unresolved, severity: 'critical', createdAt: { $lt: overdueSince } })
       .sort({ createdAt: 1 })

@@ -53,7 +53,7 @@ export async function approveSuggestion(id) {
       'aiSuggestion.status': 'pending',
       'aiSuggestion.fix': { $in: Object.keys(FIXES) },
     },
-    { 'aiSuggestion.status': 'running' },
+    { 'aiSuggestion.status': 'running', 'aiSuggestion.startedAt': new Date() },
   );
   if (!incident) {
     await findIncident(id);

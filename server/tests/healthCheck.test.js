@@ -73,6 +73,7 @@ test('fixes a small problem and resolves its incident', async () => {
   assert.equal(incidents[0].source, 'auto');
   assert.equal(incidents[0].severity, 'small');
   assert.equal(incidents[0].status, 'resolved');
+  assert.equal(incidents[0].fixedAutomatically, true);
   assert.equal(fixCalls, 1);
   assert.equal(await IncidentEvent.countDocuments({ message: /^Fixed automatically/ }), 1);
 });
@@ -98,7 +99,8 @@ test('resolves the incident when the problem is gone, and can fix the next one',
   await runHealthCheck();
   problems = [];
   await runHealthCheck();
-  assert.equal(await Incident.countDocuments({ status: 'resolved', severity: 'critical' }), 1);
+  const repaired = await Incident.findOne({ status: 'resolved', severity: 'critical' });
+  assert.equal(repaired.fixedAutomatically, false);
 
   problems = ['cache_full'];
   fixWorks = true;

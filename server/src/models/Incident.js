@@ -15,6 +15,8 @@ const suggestionSchema = new mongoose.Schema(
     fix: { type: String },
     fixLabel: { type: String },
     status: { type: String, enum: SUGGESTION_STATUSES, default: 'pending' },
+    // When the approved fix started, to find fixes that never finished.
+    startedAt: { type: Date },
   },
   { _id: false },
 );
@@ -63,6 +65,8 @@ const incidentSchema = new mongoose.Schema(
     source: { type: String, enum: SOURCES, default: 'manual' },
     // Set only by health checks, to recognise a problem that already has an incident.
     problem: { type: String },
+    // Set only when the app fixed the problem without help from a person.
+    fixedAutomatically: { type: Boolean, default: false },
     aiSuggestion: { type: suggestionSchema },
     aiReport: { type: reportSchema },
     assignee: {

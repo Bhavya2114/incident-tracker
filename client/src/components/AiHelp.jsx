@@ -7,7 +7,7 @@ import ErrorMessage from './ErrorMessage.jsx';
 const RESULT_TEXT = {
   running: 'The fix is running…',
   worked: 'The fix worked.',
-  failed: 'This fix did not work. Ask again to get another idea.',
+  failed: 'This fix did not work or was interrupted. Ask again to get another idea.',
 };
 
 // Lets the engineer ask AI for a fix. Nothing runs until the engineer approves it.

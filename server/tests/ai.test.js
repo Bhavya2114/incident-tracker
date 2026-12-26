@@ -134,6 +134,23 @@ test('keeps the incident open when the approved fix does not work', async () => 
   await request(app).post(`${url}/approve`).expect(409);
 });
 
+test('frees a fix that was interrupted, but not one that just started', async () => {
+  const url = await breakDatabase();
+  await request(app).post(url).expect(200);
+  const setRunning = (startedAt) =>
+    Incident.updateOne({}, { 'aiSuggestion.status': 'running', 'aiSuggestion.startedAt': startedAt });
+
+  await setRunning(new Date());
+  await runHealthCheck();
+  assert.equal((await Incident.findOne()).aiSuggestion.status, 'running');
+  await request(app).post(url).expect(409);
+
+  await setRunning(new Date(Date.now() - 60 * 60 * 1000));
+  await runHealthCheck();
+  assert.equal((await Incident.findOne()).aiSuggestion.status, 'failed');
+  await request(app).post(url).expect(200);
+});
+
 test('cannot approve when the AI found no suitable fix', async () => {
   answerWith({ ...GOOD_ANSWER, fix: 'none' });
   const url = await breakDatabase();

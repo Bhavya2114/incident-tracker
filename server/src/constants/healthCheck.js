@@ -2,6 +2,9 @@ export const DEMO_SERVICE_NAME = 'demo-service';
 
 export const CHECK_INTERVAL_MS = 30 * 1000;
 
+// An approved fix normally takes seconds. After this time, it was interrupted.
+export const FIX_TIME_LIMIT_MS = 2 * 60 * 1000;
+
 export const MAX_FIX_ATTEMPTS = 2;
 
 // A sleeping or restarting service can miss a check or two without being broken.

@@ -75,8 +75,9 @@ test('counts reports per day in the time zone of the user', async () => {
 test('counts only incidents that the app fixed by itself', async () => {
   const resolved = { status: 'resolved', resolvedAt: new Date() };
   await Incident.create([
+    buildIncident({ ...resolved, source: 'auto', fixedAutomatically: true }),
+    // A person fixed this one and lowered its severity.
     buildIncident({ ...resolved, source: 'auto' }),
-    buildIncident({ ...resolved, source: 'auto', severity: 'critical' }),
     buildIncident(resolved),
   ]);
   const { body } = await request(app).get('/api/dashboard').expect(200);

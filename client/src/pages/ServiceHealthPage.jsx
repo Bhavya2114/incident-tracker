@@ -37,7 +37,7 @@ export default function ServiceHealthPage() {
     reload();
   });
 
-  if (error) return <ErrorMessage error={error} onRetry={reload} />;
+  if (error && !data) return <ErrorMessage error={error} onRetry={reload} />;
   if (!data) return <p>Loading…</p>;
 
   const { parts, fixing, secondsToNextCheck, recentIncidents, currentIncident, currentEvents } = data;
@@ -46,7 +46,7 @@ export default function ServiceHealthPage() {
   return (
     <>
       <h1>Service health</h1>
-      <ErrorMessage error={actionError} />
+      <ErrorMessage error={actionError ?? error} />
 
       <StatusBanner parts={parts} fixing={fixing} secondsToNextCheck={secondsToNextCheck}>
         {checksOn && (

@@ -3,6 +3,7 @@ import { env } from '../config/env.js';
 import {
   CHECK_INTERVAL_MS,
   DEMO_SERVICE_NAME,
+  FIX_TIME_LIMIT_MS,
   MAX_FIX_ATTEMPTS,
   MISSED_CHECKS_LIMIT,
   PROBLEMS,
@@ -106,6 +107,7 @@ export async function getServiceHealth() {
 }
 
 async function checkDemoService() {
+  await failInterruptedFixes();
   const problems = await saveCheckResult();
   const unreachable = problems.includes('unreachable');
 
@@ -117,6 +119,19 @@ async function checkDemoService() {
 
   for (const problem of problems) {
     await handleProblem(problem);
+  }
+}
+
+// If the server restarts during an approved fix, nothing else would end its "running" status,
+// and the engineer could not ask the AI again.
+async function failInterruptedFixes() {
+  const interrupted = {
+    'aiSuggestion.status': 'running',
+    'aiSuggestion.startedAt': { $not: { $gt: new Date(Date.now() - FIX_TIME_LIMIT_MS) } },
+  };
+  for (const { _id } of await Incident.find(interrupted)) {
+    await Incident.updateOne({ _id, ...interrupted }, { 'aiSuggestion.status': 'failed' });
+    await addEvent(_id, 'ai_fix', 'The fix was interrupted, so its result is not known');
   }
 }
 
@@ -180,6 +195,7 @@ async function tryToFix(incident, fix) {
 
     if (await applyFix(fix, incident.problem)) {
       await addEvent(incident._id, 'auto_fix', 'Fixed automatically. The problem is gone');
+      await Incident.updateOne({ _id: incident._id }, { fixedAutomatically: true });
       await changeStatus(incident._id, 'resolved');
       return;
     }
