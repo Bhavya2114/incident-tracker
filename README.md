@@ -103,6 +103,17 @@ npm run dev
 
 Open http://localhost:5173. To use a backend at another address, copy `client/.env.example` to `client/.env` and change `VITE_API_URL`.
 
+## Put it online
+
+The frontend runs on Vercel. The backend and the demo service run on Render. Free plans are enough.
+
+1. In MongoDB Atlas, allow access from anywhere (`0.0.0.0/0`) under **Network Access**, because free Render services have no fixed address.
+2. In Render, create a **Blueprint** from this repository. It reads `render.yaml` and asks for the secret values.
+3. In Vercel, import this repository, choose `client` as the root directory, and set `VITE_API_URL` to the backend address followed by `/api`.
+4. In Render, set `CLIENT_URL` to the Vercel address (no `/` at the end) and `DEMO_SERVICE_URL` to the address of the demo service.
+
+**Slow first visit:** free Render services sleep after 15 minutes without visitors, so the first visit can take about a minute.
+
 ## Frontend structure
 
 | Folder in `client/src` | Job |
@@ -180,6 +191,7 @@ I first tried the Code0 VS Code extension. It planned the notes API ([plan](docs
 
 - There is no login, so anyone who can reach the API can change incidents, approve a fix or use up the free AI limit. For the same reason, everyone sees the messages of all engineers.
 - Messages are shown only inside the app. Email or Slack would be the next step.
+- All visitors together can send 20 AI requests an hour. The count is kept in memory, so it starts again when the backend restarts.
 - AI answers can be wrong, which is why an engineer must approve each fix.
 - An incident and its timeline event are saved one after the other, not in a single transaction. If the database fails between the two, the timeline can miss an entry.
 - Health checks assume that only one copy of the backend is running. Two copies could report the same problem twice.

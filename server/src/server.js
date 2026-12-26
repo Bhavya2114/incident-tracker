@@ -4,7 +4,7 @@ import { env } from './config/env.js';
 import { startHealthChecks } from './services/healthCheckService.js';
 
 try {
-  await connectDatabase(env.mongoUri);
+  await connectDatabase(env.mongoUri, env.dbName);
   console.log('Connected to MongoDB');
 } catch (error) {
   console.error(`Could not connect to MongoDB: ${error.message}`);

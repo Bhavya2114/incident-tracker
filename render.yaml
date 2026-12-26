@@ -14,6 +14,9 @@ services:
         value: "22"
       - key: MONGO_URI
         sync: false
+      # Keeps the online data separate from the data on a developer's computer.
+      - key: DB_NAME
+        value: incident-tracker-live
       - key: CLIENT_URL
         sync: false
       - key: DEMO_SERVICE_URL

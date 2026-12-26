@@ -69,6 +69,7 @@ after(async () => {
 beforeEach(async () => {
   const url = `http://localhost:${fakeServer.address().port}`;
   Object.assign(env, { demoServiceUrl: url, aiApiUrl: url, aiApiKey: 'test-key', fixWaitMs: 0 });
+  env.aiRequestsPerHour = 1000;
   await Promise.all([Incident.deleteMany(), IncidentEvent.deleteMany(), Message.deleteMany()]);
   fixCalls = 0;
   answerWith(GOOD_ANSWER);
@@ -167,6 +168,15 @@ test('writes a report only after the incident is resolved', async () => {
   answerWith({ ...report, prevention: 'not a list' });
   await request(app).post(url).expect(502);
   assert.equal((await Incident.findById(_id)).aiReport.summary, report.summary);
+});
+
+test('stops AI requests when the hourly limit is reached', async () => {
+  const url = await breakDatabase();
+  aiRequest = null;
+  env.aiRequestsPerHour = 0;
+  const { body } = await request(app).post(url).expect(429);
+  assert.match(body.error.message, /Too many AI requests/);
+  assert.equal(aiRequest, null);
 });
 
 test('explains a missing key, a wrong key and a used-up limit', async () => {
