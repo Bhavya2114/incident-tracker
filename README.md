@@ -84,26 +84,23 @@ If your computer uses the same database as an online copy, set `HEALTH_CHECKS=of
 
 ## AI development experience
 
-I used two AI tools: the Code0 VS Code extension first, and then mainly **Claude** (Claude Code).
+I used two AI tools. **Claude** (Claude Code) wrote the code for all parts of the app, including the tasks in the Code0 table. The **Code0** VS Code extension helped with planning, answers and a code review.
 
 ### How I used Code0
 
 | No. | Task | How Code0 helped | What was verified | Outcome |
 | --- | --- | --- | --- | --- |
 | 1 | Plan the notes API | It read the code and planned which files to change, the input rules, the test cases and the risks ([prompt](docs/code0/task1-notes-api-prompt.png), [plan](docs/code0/task1-notes-api-plan.md)) | Automated tests for note length, wrong input and missing incidents | The notes API works and follows the plan. Claude wrote the code, because I could not get Code0 to work properly for building it |
-| 2 |  |  |  |  |
-| 3 |  |  |  |  |
-| 4 |  |  |  |  |
+| 2 | Incident API | I asked it for planning and answers about the models, routes, input checks and status rules | Automated API tests | Incidents can be created, edited and moved through each status. Claude wrote the final code |
+| 3 | React frontend | I asked it for planning and answers about the pages and filters | Checked in a browser | The dashboard, incident list and details pages work. Claude wrote the final code |
+| 4 | Automatic fixes | I asked it for planning and answers about the health checks and fix rules | Automated tests, and breaking the demo service in a browser | Small problems are fixed automatically and bigger ones go to an engineer. Claude wrote the final code |
 | 5 | Code review | It found three weak points: an approved fix could stay "running" after a server restart, the Service health page disappeared after one failed refresh, and editing the severity changed the "Fixed automatically" count | Each point was checked in the code. Automated tests cover the first and third, and the second was checked in a browser | All three are fixed, with Claude's help ([commit](https://github.com/Bhavya2114/incident-tracker/commit/a53d279)) |
 
 ### How I used Claude
 
 | Task | How Claude helped | How it was tested |
 | --- | --- | --- |
-| Incident API | Claude wrote the models, routes, validation and status rules | Automated API tests |
-| Notes API | Claude wrote the code from Code0's plan | Automated tests, including wrong input |
-| React frontend | Claude built the pages, filters and dark design | In a browser. This showed that the critical label was hard to see on overdue rows, which was then fixed |
-| Automatic fixes | Claude built the demo service, health checks and fix rules | Automated tests, and breaking the service in 3 ways in a browser |
+| Dark design and live progress | Claude built the new look and the step-by-step view of an incident | In a browser, for a fixed, a failed and an approved fix |
 | AI help and report | Claude built the messages, AI requests and approval step | Automated tests with a stand-in AI, then a real AI model |
 
 ## Known limitations
