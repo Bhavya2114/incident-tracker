@@ -4,7 +4,7 @@ A MERN stack app that finds problems in a service, fixes small ones automaticall
 
 **Live app:** https://incident-tracker-rust.vercel.app (the first visit can take about a minute, because the free servers sleep)
 
-![Service health page while the demo database is down](docs/screenshots/service-health.jpg)
+![Service health page while the demo database is down](docs/screenshots/service-health.png)
 
 | AI help, waiting for approval | AI report after the fix |
 | --- | --- |
