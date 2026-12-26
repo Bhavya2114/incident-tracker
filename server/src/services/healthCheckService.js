@@ -9,6 +9,7 @@ import {
 } from '../constants/healthCheck.js';
 import { Incident } from '../models/Incident.js';
 import { IncidentEvent } from '../models/IncidentEvent.js';
+import { AppError } from '../utils/AppError.js';
 import { findProblems, getParts, sendCommand } from './demoServiceClient.js';
 import { findFreeEngineer } from './engineerService.js';
 import {
@@ -38,7 +39,10 @@ export function startHealthChecks() {
 
 // If a check is already running, wait for it instead of starting a second one.
 // This stops two checks from creating the same incident.
-export function runHealthCheck() {
+export async function runHealthCheck() {
+  if (!env.healthChecksOn) {
+    throw new AppError(409, 'Health checks are off here. The online app runs them');
+  }
   currentCheck ??= checkDemoService().finally(() => {
     currentCheck = null;
   });
@@ -86,7 +90,9 @@ export async function getServiceHealth() {
   const currentEvents = currentIncident
     ? await IncidentEvent.find({ incidentId: currentIncident._id }).sort({ createdAt: 1, _id: 1 })
     : [];
-  const secondsToNextCheck = Math.max(0, Math.ceil((nextCheckAt - Date.now()) / 1000));
+  // Null when this backend does not run the health checks.
+  const secondsToNextCheck =
+    nextCheckAt && Math.max(0, Math.ceil((nextCheckAt - Date.now()) / 1000));
 
   return {
     lastCheck,

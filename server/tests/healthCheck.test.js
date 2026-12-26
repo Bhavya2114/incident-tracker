@@ -48,6 +48,7 @@ after(async () => {
 
 beforeEach(async () => {
   env.demoServiceUrl = `http://localhost:${fakeService.address().port}`;
+  env.healthChecksOn = true;
   env.fixWaitMs = 0;
   problems = [];
   fixWorks = true;
@@ -179,4 +180,15 @@ test('rejects unknown problems and explains when the service is down', async () 
     .send({ problem: 'cache_full' })
     .expect(503);
   assert.match(body.error.message, /not responding/);
+});
+
+test('does not check the service when health checks are off', async () => {
+  problems = ['database_down'];
+  env.healthChecksOn = false;
+  try {
+    await request(app).post('/api/demo-service/check').expect(409);
+    assert.equal(await Incident.countDocuments(), 0);
+  } finally {
+    env.healthChecksOn = true;
+  }
 });

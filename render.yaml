@@ -15,9 +15,9 @@ services:
         value: "22"
       - key: MONGO_URI
         sync: false
-      # Keeps the online data separate from the data on a developer's computer.
+      # The database name to use in your cluster.
       - key: DB_NAME
-        value: incident-tracker-live
+        value: incident-tracker
       - key: CLIENT_URL
         sync: false
       - key: DEMO_SERVICE_URL

@@ -68,7 +68,13 @@ after(async () => {
 
 beforeEach(async () => {
   const url = `http://localhost:${fakeServer.address().port}`;
-  Object.assign(env, { demoServiceUrl: url, aiApiUrl: url, aiApiKey: 'test-key', fixWaitMs: 0 });
+  Object.assign(env, {
+    demoServiceUrl: url,
+    healthChecksOn: true,
+    aiApiUrl: url,
+    aiApiKey: 'test-key',
+    fixWaitMs: 0,
+  });
   env.aiRequestsPerHour = 1000;
   await Promise.all([Incident.deleteMany(), IncidentEvent.deleteMany(), Message.deleteMany()]);
   fixCalls = 0;

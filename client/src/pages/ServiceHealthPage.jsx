@@ -41,6 +41,7 @@ export default function ServiceHealthPage() {
   if (!data) return <p>Loading…</p>;
 
   const { parts, fixing, secondsToNextCheck, recentIncidents, currentIncident, currentEvents } = data;
+  const checksOn = secondsToNextCheck !== null;
 
   return (
     <>
@@ -48,9 +49,11 @@ export default function ServiceHealthPage() {
       <ErrorMessage error={actionError} />
 
       <StatusBanner parts={parts} fixing={fixing} secondsToNextCheck={secondsToNextCheck}>
-        <button type="button" className="button" disabled={busy} onClick={() => run(checkNow)}>
-          Check now
-        </button>
+        {checksOn && (
+          <button type="button" className="button" disabled={busy} onClick={() => run(checkNow)}>
+            Check now
+          </button>
+        )}
         <button type="button" className="button" disabled={busy} onClick={() => run(repairService)}>
           Repair by hand
         </button>
@@ -112,7 +115,11 @@ function StatusBanner({ parts, fixing, secondsToNextCheck, children }) {
       <div role="status">
         <strong>{text}</strong>
       </div>
-      <span>Next check in {secondsToNextCheck} s</span>
+      <span>
+        {secondsToNextCheck === null
+          ? 'The online app runs the checks'
+          : `Next check in ${secondsToNextCheck} s`}
+      </span>
       <div className="banner-actions">{children}</div>
     </div>
   );

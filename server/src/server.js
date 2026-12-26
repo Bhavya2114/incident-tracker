@@ -17,5 +17,6 @@ app.listen(env.port, (error) => {
     process.exit(1);
   }
   console.log(`Server running on http://localhost:${env.port}`);
-  startHealthChecks();
+  if (env.healthChecksOn) startHealthChecks();
+  else console.log('Health checks are off (HEALTH_CHECKS=off)');
 });

@@ -107,6 +107,17 @@ npm run dev
 
 Open http://localhost:5173. To use a backend at another address, copy `client/.env.example` to `client/.env` and change `VITE_API_URL`.
 
+## Share the database with the live app
+
+The live app and the developer's computer use the same database. Only one backend may run the health checks, or the two would open and resolve each other's incidents. So on the computer, `server/.env` has:
+
+```
+HEALTH_CHECKS=off
+DEMO_SERVICE_URL=https://incident-tracker-demo-service.onrender.com
+```
+
+The local app then shows the online demo service, and the online backend checks it. Changes made locally also show up in the live app. With your own database, you don't need this.
+
 ## Put it online
 
 The live app is already set up: the frontend runs on Vercel, and the backend and the demo service run on Render, all on free plans. Every push to `main` updates it.
