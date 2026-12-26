@@ -2,6 +2,10 @@
 
 A MERN stack app for recording problems in a service (such as a website going down) and following them until they are fixed.
 
+**Live app:** https://incident-tracker-rust.vercel.app
+
+The first visit can take about a minute, because the free servers sleep when nobody is using them.
+
 ![Dashboard](docs/screenshots/dashboard.jpg)
 
 ## Features
@@ -105,11 +109,13 @@ Open http://localhost:5173. To use a backend at another address, copy `client/.e
 
 ## Put it online
 
-The frontend runs on Vercel. The backend and the demo service run on Render. Free plans are enough.
+The live app is already set up: the frontend runs on Vercel, and the backend and the demo service run on Render, all on free plans. Every push to `main` updates it.
+
+The steps below are only for putting **your own copy** online, from your own fork and accounts. Don't use them for the live app, because they would create a second set of services.
 
 1. In MongoDB Atlas, allow access from anywhere (`0.0.0.0/0`) under **Network Access**, because free Render services have no fixed address.
-2. In Render, create a **Blueprint** from this repository. It reads `render.yaml` and asks for the secret values.
-3. In Vercel, import this repository, choose `client` as the root directory, and set `VITE_API_URL` to the backend address followed by `/api`.
+2. In Render, create a **Blueprint** from your fork. It reads `render.yaml` and asks for the secret values.
+3. In Vercel, import your fork, choose `client` as the root directory, and set `VITE_API_URL` to the backend address followed by `/api`.
 4. In Render, set `CLIENT_URL` to the Vercel address (no `/` at the end) and `DEMO_SERVICE_URL` to the address of the demo service.
 
 **Slow first visit:** free Render services sleep after 15 minutes without visitors, so the first visit can take about a minute.
