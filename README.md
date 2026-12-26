@@ -21,6 +21,8 @@ A MERN stack app for recording problems in a service (such as a website going do
 
 ![Service health](docs/screenshots/service-health.png)
 
+![AI suggests a fix for a critical incident](docs/screenshots/ai-help.jpg)
+
 ## How automatic fixes work
 
 The `demo-service` folder holds a small service that can be broken on purpose. It only pretends to have a cache and a database, so this project does not repair real servers.
@@ -166,7 +168,7 @@ I first tried the Code0 VS Code extension. It planned the notes API ([plan](docs
 | Notes API | Code0 wrote the plan and Claude wrote the code from it | Automated tests for note length, wrong input and missing incidents |
 | React frontend | Claude built the pages, form and dashboard | The full flow in a browser. This showed that the critical label was hard to see on overdue rows, which was then fixed |
 | Automatic fixes | Claude built the demo service, health checks and fix rules | Automated tests, and breaking the service in each of the 3 ways in a browser |
-| AI help for engineers | Claude built the messages, the AI request and the approval step | Automated tests with a stand-in AI, including wrong answers, a wrong key and two approvals at the same time |
+| AI help for engineers | Claude built the messages, the AI request and the approval step | Automated tests with a stand-in AI, including wrong answers, a wrong key and two approvals at the same time. Also tried with a real AI model on a database failure and a jammed cache |
 | Filters | Claude added the severity and status filters | In a browser, together with search, page changes and the back button |
 
 ## Known limitations
