@@ -1071,6 +1071,7 @@ textarea {
   font-size: 0.9rem;
 }
 
+.ai-answer ol,
 .ai-answer ul {
   margin: 0;
   padding-left: 1.2rem;

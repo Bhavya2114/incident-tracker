@@ -11,3 +11,7 @@ export async function approveSuggestion(req, res) {
 export async function writeReport(req, res) {
   res.json({ incident: await aiService.writeReport(req.params.id) });
 }
+
+export async function giveAdvice(req, res) {
+  res.json({ incident: await aiService.giveAdvice(req.params.id) });
+}

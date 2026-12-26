@@ -214,12 +214,39 @@ test('explains a missing key, a wrong key and a used-up limit', async () => {
   assert.match(await ask(503), /not set up/);
 });
 
-test('AI is not used for incidents that a person reported', async () => {
+test('gives only advice for incidents that a person reported', async () => {
+  problems = ['database_down'];
   const incident = await Incident.create({
-    title: 'Reported by hand',
-    description: 'Test',
-    service: 'web',
-    severity: 'small',
+    title: 'Payments are failing',
+    description: 'Customers cannot pay by card',
+    service: 'payments',
+    severity: 'critical',
   });
-  await request(app).post(`/api/incidents/${incident._id}/ai-suggestion`).expect(409);
+  const url = `/api/incidents/${incident._id}`;
+  const advice = { cause: 'The payment provider may be down.', steps: ['Check its status page'] };
+  answerWith(advice);
+
+  const { body } = await request(app).post(`${url}/ai-advice`).expect(200);
+  assert.deepEqual(body.incident.aiAdvice, advice);
+  assert.equal(body.incident.status, 'open');
+
+  // The AI must not get the state or the fixes of the demo service, which is another service.
+  const question = JSON.parse(aiRequest.body.messages[1].content);
+  assert.equal(question.service, 'payments');
+  assert.equal(question.serviceParts, undefined);
+  assert.equal(question.availableFixes, undefined);
+
+  await request(app).post(`${url}/ai-suggestion`).expect(409);
+  await request(app).post(`${url}/ai-suggestion/approve`).expect(409);
+  assert.equal(fixCalls, 0);
+
+  answerWith({ ...advice, steps: [] });
+  await request(app).post(`${url}/ai-advice`).expect(502);
+  await Incident.updateOne({ _id: incident._id }, { status: 'resolved' });
+  await request(app).post(`${url}/ai-advice`).expect(409);
+});
+
+test('gives no advice for incidents found by a health check', async () => {
+  const url = await breakDatabase();
+  await request(app).post(url.replace('ai-suggestion', 'ai-advice')).expect(409);
 });

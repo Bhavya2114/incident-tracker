@@ -1,7 +1,7 @@
 import { FIXES } from '../constants/healthCheck.js';
 import { Incident } from '../models/Incident.js';
 import { AppError } from '../utils/AppError.js';
-import { askForReport, askForSuggestion } from './aiClient.js';
+import { askForAdvice, askForReport, askForSuggestion } from './aiClient.js';
 import { getParts } from './demoServiceClient.js';
 import { runApprovedFix } from './healthCheckService.js';
 import { addEvent, findIncident, getIncidentWithEvents } from './incidentService.js';
@@ -27,6 +27,28 @@ export async function askAi(id) {
   }
 
   await addEvent(id, 'ai_suggestion', `AI suggested: ${fixLabel ?? 'no suitable fix'}`);
+  return updated;
+}
+
+// Asks the AI for advice about an incident that a person reported. A person must do the steps,
+// because the app is not connected to that service.
+export async function giveAdvice(id) {
+  const { incident, events } = await getIncidentWithEvents(id);
+  if (incident.source !== 'manual' || incident.status === 'resolved') {
+    throw new AppError(409, 'AI advice is only for unresolved incidents that a person reported');
+  }
+
+  const aiAdvice = await askForAdvice({ incident, events });
+  const updated = await Incident.findOneAndUpdate(
+    { _id: id, status: { $ne: 'resolved' } },
+    { aiAdvice },
+    { returnDocument: 'after', runValidators: true },
+  );
+  if (!updated) {
+    throw new AppError(409, 'The incident changed while the AI was working. Refresh the page');
+  }
+
+  await addEvent(id, 'ai_suggestion', 'AI suggested steps to try');
   return updated;
 }
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { addNote, changeStatus, deleteIncident, updateIncident } from '../api/incidents.js';
+import AiAdvice from '../components/AiAdvice.jsx';
 import AiHelp from '../components/AiHelp.jsx';
 import AiReport from '../components/AiReport.jsx';
 import Badge from '../components/Badge.jsx';
@@ -126,7 +127,11 @@ export default function IncidentDetailsPage() {
 
       <div className="details">
         <div>
-          {incident.source === 'auto' && <AiHelp incident={incident} onChange={reload} />}
+          {incident.source === 'auto' ? (
+            <AiHelp incident={incident} onChange={reload} />
+          ) : (
+            <AiAdvice incident={incident} onChange={reload} />
+          )}
           {incident.status === 'resolved' && <AiReport incident={incident} onChange={reload} />}
           <section className="card">
             <h2>Details</h2>

@@ -19,7 +19,7 @@ A MERN stack app that finds problems in a service, fixes small ones automaticall
 - Health check every 30 seconds that reports problems and fixes small ones
 - Live view of each step, from finding the problem to fixing it
 - Message to an engineer about bigger problems
-- AI that suggests the cause and a fix, and writes a report afterwards
+- AI that suggests the cause and a fix, gives steps to try for incidents people report, and writes a report afterwards
 
 ## How it works
 
@@ -32,6 +32,8 @@ To try it, open **Service health** in the live app and break the demo service. I
 | Database is down, or no answer to 3 checks | An engineer gets a message at once |
 
 The engineer clicks **Ask AI** to get the likely cause and one fix. Fixes come from a fixed list in the code, and nothing runs until the engineer approves it.
+
+For an incident that a person reports, **Ask AI** gives a likely cause and steps to try. The app cannot see or change that service, so the person does the steps.
 
 ## Technologies
 
@@ -64,6 +66,7 @@ In `server/src`, a request goes through `routes` → `middleware` (checks the in
 | POST | `/api/incidents/:id/notes` | Add a note |
 | POST | `/api/incidents/:id/ai-suggestion` | Ask AI for a cause and a fix |
 | POST | `/api/incidents/:id/ai-suggestion/approve` | Run the suggested fix |
+| POST | `/api/incidents/:id/ai-advice` | Ask AI for steps to try on an incident a person reported |
 | POST | `/api/incidents/:id/ai-report` | Write a report with AI |
 | GET | `/api/demo-service` | Get the live state of the demo service |
 | POST | `/api/demo-service/check`, `/break`, `/repair` | Check, break or repair it. The app has no repair button: `/repair` only resets the demo |

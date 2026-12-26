@@ -21,6 +21,15 @@ const suggestionSchema = new mongoose.Schema(
   { _id: false },
 );
 
+// Advice from the AI for an incident that a person reported. The app cannot run these steps.
+const adviceSchema = new mongoose.Schema(
+  {
+    cause: { type: String, required: true },
+    steps: { type: [String], required: true },
+  },
+  { _id: false },
+);
+
 // Written by the AI after the incident is resolved.
 const reportSchema = new mongoose.Schema(
   {
@@ -68,6 +77,7 @@ const incidentSchema = new mongoose.Schema(
     // Set only when the app fixed the problem without help from a person.
     fixedAutomatically: { type: Boolean, default: false },
     aiSuggestion: { type: suggestionSchema },
+    aiAdvice: { type: adviceSchema },
     aiReport: { type: reportSchema },
     assignee: {
       type: String,

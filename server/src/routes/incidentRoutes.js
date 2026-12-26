@@ -24,6 +24,7 @@ router.patch('/:id/status', allowFields('status'), validateStatus, incidentContr
 router.post('/:id/notes', allowFields('message'), validateNote, incidentController.addNote);
 router.post('/:id/ai-suggestion', aiLimit, aiController.askAi);
 router.post('/:id/ai-suggestion/approve', aiController.approveSuggestion);
+router.post('/:id/ai-advice', aiLimit, aiController.giveAdvice);
 router.post('/:id/ai-report', aiLimit, aiController.writeReport);
 router.delete('/:id', incidentController.deleteIncident);
 
