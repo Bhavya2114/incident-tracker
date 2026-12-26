@@ -9,7 +9,7 @@ import {
 } from '../constants/healthCheck.js';
 import { Incident } from '../models/Incident.js';
 import { IncidentEvent } from '../models/IncidentEvent.js';
-import { findProblem, getParts, sendCommand } from './demoServiceClient.js';
+import { findProblems, getParts, sendCommand } from './demoServiceClient.js';
 import { findFreeEngineer } from './engineerService.js';
 import {
   addEvent,
@@ -21,7 +21,7 @@ import {
 
 const MAX_INCIDENTS_SHOWN = 5;
 
-let lastCheck = { problem: null, checkedAt: null };
+let lastCheck = { problems: [], checkedAt: null };
 let nextCheckAt = null;
 let fixing = false;
 let missedChecks = 0;
@@ -45,29 +45,29 @@ export function runHealthCheck() {
   return currentCheck;
 }
 
-// Runs a fix that an engineer approved. Returns true if the service is healthy afterwards.
+// Runs a fix that an engineer approved. Returns true if the incident's problem is gone afterwards.
 // It counts as a check, so a normal health check cannot run in the middle of it.
-export async function runApprovedFix(incidentId, fix) {
+export async function runApprovedFix(incident, fix) {
   while (currentCheck) {
     await currentCheck.catch(() => {});
   }
 
-  const fixRun = applyApprovedFix(incidentId, fix).finally(() => {
+  const fixRun = applyApprovedFix(incident, fix).finally(() => {
     currentCheck = null;
   });
   currentCheck = fixRun;
   return fixRun;
 }
 
-async function applyApprovedFix(incidentId, fix) {
+async function applyApprovedFix(incident, fix) {
   fixing = true;
   try {
-    const worked = await applyFix(fix);
+    const worked = await applyFix(fix, incident.problem);
     if (worked) {
-      await addEvent(incidentId, 'ai_fix', 'The fix worked. The service is healthy again');
-      await resolveIncident(incidentId);
+      await addEvent(incident._id, 'ai_fix', 'The fix worked. The problem is gone');
+      await resolveIncident(incident._id);
     } else {
-      await addEvent(incidentId, 'ai_fix', `The fix did not work: ${fix.label}`);
+      await addEvent(incident._id, 'ai_fix', `The fix did not work: ${fix.label}`);
     }
     return worked;
   } finally {
@@ -89,22 +89,26 @@ export async function getServiceHealth() {
 }
 
 async function checkDemoService() {
-  const problem = await saveCheckResult();
+  const problems = await saveCheckResult();
+  const unreachable = problems.includes('unreachable');
 
-  missedChecks = problem === 'unreachable' ? missedChecks + 1 : 0;
-  const waitForNextCheck = problem === 'unreachable' && missedChecks < MISSED_CHECKS_LIMIT;
+  missedChecks = unreachable ? missedChecks + 1 : 0;
+  if (unreachable && missedChecks < MISSED_CHECKS_LIMIT) return;
 
-  if (waitForNextCheck) return;
-  if (problem !== 'unreachable') await resolveGoneProblems(problem);
-  if (problem) await handleProblem(problem);
+  // Without an answer, we cannot know which of the older problems are gone.
+  if (!unreachable) await resolveGoneProblems(problems);
+
+  for (const problem of problems) {
+    await handleProblem(problem);
+  }
 }
 
 // Resolves incidents whose problem no longer exists, for example after a person repaired it.
-async function resolveGoneProblems(currentProblem) {
+async function resolveGoneProblems(currentProblems) {
   const incidents = await Incident.find({
     source: 'auto',
     status: { $ne: 'resolved' },
-    problem: { $ne: currentProblem },
+    problem: { $nin: currentProblems },
   });
 
   for (const incident of incidents) {
@@ -114,9 +118,9 @@ async function resolveGoneProblems(currentProblem) {
 }
 
 async function saveCheckResult() {
-  const problem = await findProblem();
-  lastCheck = { problem, checkedAt: new Date() };
-  return problem;
+  const problems = await findProblems();
+  lastCheck = { problems, checkedAt: new Date() };
+  return problems;
 }
 
 async function handleProblem(problem) {
@@ -157,8 +161,8 @@ async function tryToFix(incident, fix) {
       `Automatic fix ${attempt} of ${MAX_FIX_ATTEMPTS}: ${fix.label}`,
     );
 
-    if (await applyFix(fix)) {
-      await addEvent(incident._id, 'auto_fix', 'Fixed automatically. The service is healthy again');
+    if (await applyFix(fix, incident.problem)) {
+      await addEvent(incident._id, 'auto_fix', 'Fixed automatically. The problem is gone');
       await changeStatus(incident._id, 'resolved');
       return;
     }
@@ -175,13 +179,15 @@ async function tryToFix(incident, fix) {
   }
 }
 
-// Returns true only if a new health check shows that the fix worked.
-async function applyFix(fix) {
+// Returns true only if a new health check no longer finds this problem.
+// Another part may still be broken: that problem has its own incident.
+async function applyFix(fix, problem) {
   try {
     await sendCommand(fix.path);
   } catch {
     return false;
   }
   await wait(env.fixWaitMs);
-  return (await saveCheckResult()) === null;
+  const problems = await saveCheckResult();
+  return !problems.includes(problem) && !problems.includes('unreachable');
 }

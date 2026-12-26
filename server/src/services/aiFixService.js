@@ -51,7 +51,7 @@ export async function approveSuggestion(id) {
   let worked = false;
   try {
     await addEvent(id, 'ai_fix', `An engineer approved the AI suggestion: ${fix.label}`);
-    worked = await runApprovedFix(id, fix);
+    worked = await runApprovedFix(incident, fix);
   } finally {
     await Incident.updateOne({ _id: id }, { 'aiSuggestion.status': worked ? 'worked' : 'failed' });
   }

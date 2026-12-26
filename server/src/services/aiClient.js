@@ -8,6 +8,7 @@ const MAX_TEXT_LENGTH = 1000;
 
 const INSTRUCTIONS = `You help an engineer who is fixing a broken service.
 Find the most likely cause and choose the one fix that is most likely to work.
+Fix only the problem in the title. Other broken parts have their own incidents.
 Use simple words, and at most two sentences each for the cause and the explanation.
 Do not choose a fix that the timeline shows has already failed.
 Choose "${NO_FIX}" if no fix in the list is suitable.

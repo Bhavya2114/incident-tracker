@@ -14,7 +14,7 @@ import { runHealthCheck } from '../src/services/healthCheckService.js';
 
 let mongo;
 let fakeService;
-let problem;
+let problems;
 let fixWorks;
 let fixCalls;
 
@@ -22,11 +22,11 @@ let fixCalls;
 function startFakeService() {
   const fake = express();
   fake.get('/health', (req, res) => {
-    res.status(problem ? 503 : 200).json({ healthy: !problem, problem });
+    res.status(problems.length ? 503 : 200).json({ problems });
   });
   fake.post('/clear-cache', (req, res) => {
     fixCalls += 1;
-    if (fixWorks) problem = null;
+    if (fixWorks) problems = problems.filter((problem) => problem !== 'cache_full');
     res.status(204).end();
   });
   return new Promise((resolve) => {
@@ -49,7 +49,7 @@ after(async () => {
 beforeEach(async () => {
   env.demoServiceUrl = `http://localhost:${fakeService.address().port}`;
   env.fixWaitMs = 0;
-  problem = null;
+  problems = [];
   fixWorks = true;
   fixCalls = 0;
   await Promise.all([Incident.deleteMany(), IncidentEvent.deleteMany(), Message.deleteMany()]);
@@ -59,12 +59,12 @@ beforeEach(async () => {
 test('a healthy service creates no incident', async () => {
   assert.equal(await Incident.countDocuments(), 0);
   const { body } = await request(app).get('/api/demo-service').expect(200);
-  assert.equal(body.lastCheck.problem, null);
+  assert.deepEqual(body.lastCheck.problems, []);
   assert.ok(body.lastCheck.checkedAt);
 });
 
 test('fixes a small problem and resolves its incident', async () => {
-  problem = 'cache_full';
+  problems = ['cache_full'];
   await runHealthCheck();
 
   const incidents = await Incident.find();
@@ -77,7 +77,7 @@ test('fixes a small problem and resolves its incident', async () => {
 });
 
 test('makes the incident critical after 2 failed fixes, then leaves it alone', async () => {
-  problem = 'cache_full';
+  problems = ['cache_full'];
   fixWorks = false;
   await runHealthCheck();
   await runHealthCheck();
@@ -92,14 +92,14 @@ test('makes the incident critical after 2 failed fixes, then leaves it alone', a
 });
 
 test('resolves the incident when the problem is gone, and can fix the next one', async () => {
-  problem = 'cache_full';
+  problems = ['cache_full'];
   fixWorks = false;
   await runHealthCheck();
-  problem = null;
+  problems = [];
   await runHealthCheck();
   assert.equal(await Incident.countDocuments({ status: 'resolved', severity: 'critical' }), 1);
 
-  problem = 'cache_full';
+  problems = ['cache_full'];
   fixWorks = true;
   await runHealthCheck();
   assert.equal(await Incident.countDocuments({ status: 'resolved', severity: 'small' }), 1);
@@ -107,7 +107,7 @@ test('resolves the incident when the problem is gone, and can fix the next one',
 });
 
 test('never tries to fix a critical problem', async () => {
-  problem = 'database_down';
+  problems = ['database_down'];
   await runHealthCheck();
 
   const [incident] = await Incident.find();
@@ -119,6 +119,20 @@ test('never tries to fix a critical problem', async () => {
   assert.equal(message.engineer, incident.assignee);
 });
 
+test('handles two problems at the same time without mixing them up', async () => {
+  problems = ['database_down'];
+  await runHealthCheck();
+  problems = ['database_down', 'cache_full'];
+  await runHealthCheck();
+
+  const database = await Incident.findOne({ problem: 'database_down' });
+  const cache = await Incident.findOne({ problem: 'cache_full' });
+  assert.equal(database.status, 'open');
+  assert.equal(cache.status, 'resolved');
+  assert.equal(cache.severity, 'small');
+  assert.deepEqual(problems, ['database_down']);
+});
+
 test('calls the engineer with the fewest unresolved incidents', async () => {
   const [busy, free] = ENGINEERS;
   await Incident.create({
@@ -128,14 +142,14 @@ test('calls the engineer with the fewest unresolved incidents', async () => {
     severity: 'medium',
     assignee: busy,
   });
-  problem = 'database_down';
+  problems = ['database_down'];
   await runHealthCheck();
   const incident = await Incident.findOne({ source: 'auto' });
   assert.equal(incident.assignee, free);
 });
 
 test('checks that run at the same time create only one incident', async () => {
-  problem = 'database_down';
+  problems = ['database_down'];
   await Promise.all([runHealthCheck(), runHealthCheck(), runHealthCheck()]);
   assert.equal(await Incident.countDocuments(), 1);
 });

@@ -117,7 +117,13 @@ function StatusBanner({ parts, fixing, secondsToNextCheck, children }) {
 function describeStatus(parts, fixing) {
   if (fixing) return { tone: 'warning', text: 'Trying to fix the service…' };
   if (!parts) return { tone: 'danger', text: 'The demo service is not responding' };
-  if (parts.database.status === 'down') return { tone: 'danger', text: 'The database is down' };
-  if (parts.cache.status === 'full') return { tone: 'warning', text: 'The cache is full' };
+
+  const databaseDown = parts.database.status === 'down';
+  const cacheFull = parts.cache.status === 'full';
+  if (databaseDown && cacheFull) {
+    return { tone: 'danger', text: 'The database is down and the cache is full' };
+  }
+  if (databaseDown) return { tone: 'danger', text: 'The database is down' };
+  if (cacheFull) return { tone: 'warning', text: 'The cache is full' };
   return { tone: 'ok', text: 'Everything is working' };
 }

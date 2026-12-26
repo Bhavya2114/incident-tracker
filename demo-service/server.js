@@ -12,10 +12,12 @@ const BREAK_ACTIONS = {
   database_down: { databaseDown: true },
 };
 
-function findProblem() {
-  if (state.databaseDown) return 'database_down';
-  if (state.cacheFull) return 'cache_full';
-  return null;
+// Several parts can be broken at the same time.
+function findProblems() {
+  const problems = [];
+  if (state.databaseDown) problems.push('database_down');
+  if (state.cacheFull) problems.push('cache_full');
+  return problems;
 }
 
 const app = express();
@@ -37,10 +39,9 @@ function describeParts() {
 }
 
 app.get('/health', (req, res) => {
-  const problem = findProblem();
-  res
-    .status(problem ? 503 : 200)
-    .json({ healthy: !problem, problem, parts: describeParts() });
+  const problems = findProblems();
+  const healthy = problems.length === 0;
+  res.status(healthy ? 200 : 503).json({ healthy, problems, parts: describeParts() });
 });
 
 app.post('/break', (req, res) => {
@@ -48,7 +49,8 @@ app.post('/break', (req, res) => {
   if (!Object.hasOwn(BREAK_ACTIONS, problem ?? '')) {
     return res.status(400).json({ error: { message: 'Unknown problem' } });
   }
-  state = { ...HEALTHY, ...BREAK_ACTIONS[problem] };
+  // Keep what is already broken: breaking one part must not repair another.
+  state = { ...state, ...BREAK_ACTIONS[problem] };
   res.status(204).end();
 });
 

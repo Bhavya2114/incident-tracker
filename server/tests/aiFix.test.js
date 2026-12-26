@@ -19,7 +19,7 @@ const GOOD_ANSWER = {
 
 let mongo;
 let fakeServer;
-let problem;
+let problems;
 let fixCalls;
 let sendAiAnswer;
 let aiRequest;
@@ -29,11 +29,11 @@ function startFakeServer() {
   const fake = express();
   fake.use(express.json());
   fake.get('/health', (req, res) => {
-    res.status(problem ? 503 : 200).json({ healthy: !problem, problem });
+    res.status(problems.length ? 503 : 200).json({ problems });
   });
   fake.post('/reconnect-database', (req, res) => {
     fixCalls += 1;
-    problem = null;
+    problems = problems.filter((problem) => problem !== 'database_down');
     res.status(204).end();
   });
   fake.post('/restart-cache', (req, res) => {
@@ -75,7 +75,7 @@ beforeEach(async () => {
 });
 
 async function breakDatabase() {
-  problem = 'database_down';
+  problems = ['database_down'];
   await runHealthCheck();
   const incident = await Incident.findOne();
   return `/api/incidents/${incident._id}/ai-suggestion`;
@@ -105,6 +105,16 @@ test('runs the fix once after approval and resolves the incident', async () => {
   const incident = await Incident.findOne();
   assert.equal(incident.status, 'resolved');
   assert.equal(incident.aiSuggestion.status, 'worked');
+});
+
+test('a fix counts as working even if another part is still broken', async () => {
+  const url = await breakDatabase();
+  problems.push('cache_full');
+  await request(app).post(url).expect(200);
+  const { body } = await request(app).post(`${url}/approve`).expect(200);
+  assert.equal(body.incident.aiSuggestion.status, 'worked');
+  assert.equal(body.incident.status, 'resolved');
+  assert.deepEqual(problems, ['cache_full']);
 });
 
 test('keeps the incident open when the approved fix does not work', async () => {

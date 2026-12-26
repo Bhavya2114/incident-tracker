@@ -24,14 +24,14 @@ export async function getParts() {
   }
 }
 
-// Returns the name of the current problem, or null when the service is healthy.
-export async function findProblem() {
+// Returns the names of all current problems. The list is empty when the service is healthy.
+export async function findProblems() {
   try {
     const response = await callDemoService('/health');
-    const { healthy, problem } = await response.json();
-    return healthy ? null : problem;
+    const { problems } = await response.json();
+    return Array.isArray(problems) ? problems : ['unreachable'];
   } catch {
-    return 'unreachable';
+    return ['unreachable'];
   }
 }
 

@@ -28,8 +28,8 @@ A MERN stack app for recording problems in a service (such as a website going do
 The `demo-service` folder holds a small service that can be broken on purpose. It only pretends to have a cache and a database, so this project does not repair real servers.
 
 1. The backend checks the demo service every 30 seconds.
-2. If it finds a problem, it creates an incident. The same problem never gets a second incident while the first is unresolved.
-3. For a small problem, it runs the fix, waits 3 seconds and checks the service again. If the service is healthy, the incident is resolved.
+2. For each problem it finds, it creates an incident. Two parts can be broken at the same time. The same problem never gets a second incident while the first is unresolved.
+3. For a small problem, it runs the fix, waits 3 seconds and checks the service again. If the problem is gone, the incident is resolved.
 4. After 2 failed fixes, the incident becomes critical and an engineer is called.
 5. When someone repairs the service, the next check sees that the problem is gone and resolves the incident.
 
@@ -47,7 +47,7 @@ Fixes come from a fixed list in `server/src/constants/healthCheck.js`. Users can
 1. The app assigns the incident to the engineer with the fewest unresolved incidents and sends an in-app message.
 2. The engineer opens the incident and clicks **Ask AI**. The backend sends the incident, its timeline and the state of the service to an AI model through [OpenRouter](https://openrouter.ai).
 3. The AI answers with the likely cause and one fix from the fixed list. The backend checks the answer and rejects anything that is not in the list.
-4. Nothing runs until the engineer clicks **Approve and run the fix**. Then the app runs it, checks the service, and resolves the incident if it is healthy.
+4. Nothing runs until the engineer clicks **Approve and run the fix**. Then the app runs it, checks the service, and resolves the incident if the problem is gone.
 
 This needs a free OpenRouter key in `AI_API_KEY` in `server/.env`. Everything else works without it. The engineers' names are in `server/src/constants/engineers.js`.
 
@@ -85,6 +85,8 @@ cd demo-service
 npm install
 npm run dev
 ```
+
+Run its tests with `npm test`.
 
 If it is not running, the backend reports it as not responding after 3 missed checks.
 
